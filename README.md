@@ -1,6 +1,11 @@
 # Measurement Plane deployment
 
-This repository has one recommended operating model:
+The default deployment uses the stable **Python/Dash GUI without login** from
+`ghcr.io/measurement-plane/gui:latest`. The newer web GUI with login and the
+Infrastructure/topology workspaces is available explicitly through
+`CORE_CHANNEL=dev`; its images use `:dev`.
+
+The development web GUI has the following operating model:
 
 1. run the core platform on one control-plane server;
 2. enroll each Linux resource server once with the mTLS resource supervisor;
@@ -21,14 +26,15 @@ Copy the production environment template and replace the credentials:
 cp env/core.env.example .env
 ```
 
-At minimum, set a long random `AUTH_SECRET` and change the initial GUI password.
-Then start the platform:
+Configure the broker and service endpoints in `.env`. The API credentials and
+`AUTH_SECRET` are used by the development web GUI, not the legacy Dash interface.
+Start the stable platform with:
 
 ```bash
 ./scripts/deploy-core.sh
 ```
 
-That command deliberately uses released `latest` images. To test the current
+That command deliberately uses the legacy GUI from `latest`. To test the current
 GUI, topology, and entanglement-distribution work without changing production,
 use the development channel instead:
 
@@ -36,12 +42,14 @@ use the development channel instead:
 CORE_CHANNEL=dev ./scripts/deploy-core.sh
 ```
 
-Development image build scripts publish `:dev` by default. Promoting a tested
-build to `:latest` must be an explicit release action; ordinary development
-builds never update `latest`.
+The GUI build script publishes `:dev` by default and rejects development builds
+targeting `:latest`. Stable GUI releases must explicitly select `GUI_VARIANT=legacy`.
+The stable Dash renderer supports Gaussian coincidence fits and CAR; imported
+configurations keep old `peak0`/`time_bin` values through a field-name migration.
 
-Open <http://localhost:8050>. The stack includes NATS, the web frontend,
-measurement API, topology service, experiment orchestrator, coincidences
+Open <http://localhost:8050>. The default interface is Dash with no login. In the
+development channel it is the web frontend with login. The stack also includes
+NATS, measurement API, topology service, experiment orchestrator, coincidences
 analyzer, polarization analyzer, TWTT capability, entanglement-distribution
 service capability, and APC service.
 

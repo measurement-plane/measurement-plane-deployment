@@ -10,7 +10,7 @@ services:
   measurement-plane-gui:
     build:
       context: ..
-      dockerfile: GUI/Dockerfile
+      dockerfile: GUI/Dockerfile.web
     ports:
       - "8050:8050"
     depends_on:
