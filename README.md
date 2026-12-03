@@ -127,8 +127,12 @@ bypass mTLS and no longer injects predefined resources into topology discovery.
 
 ```bash
 ../vm-lab/up.sh
-./scripts/run-local-virtual-gui.sh
+CORE_CHANNEL=dev ./scripts/run-local-virtual-gui.sh
 ```
+
+The local helper follows the same channel rule: without `CORE_CHANNEL=dev`, it
+builds the legacy Dash GUI. Select `dev` explicitly for the Infrastructure and
+topology workspaces used by the Lima acceptance workflow.
 
 See [`vm-lab/README.md`](../vm-lab/README.md) for its port mappings and first-time
 enrollment. Files whose names include `virtual`, `laptop`, `real-lab`, or direct

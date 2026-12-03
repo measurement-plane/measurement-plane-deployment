@@ -10,14 +10,14 @@ services:
   measurement-plane-gui:
     build:
       context: ..
-      dockerfile: GUI/Dockerfile.web
+      dockerfile: GUI/Dockerfile
+    environment:
+      BROKER_URL: nats://nats:4222
     ports:
       - "8050:8050"
     depends_on:
-      measurement-api:
-        condition: service_healthy
-      topology-service:
-        condition: service_healthy
+      nats:
+        condition: service_started
 
   measurement-api:
     build:

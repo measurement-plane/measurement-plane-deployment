@@ -1,6 +1,9 @@
 # Deployment script map
 
-## Recommended GUI-managed workflow
+## Development GUI-managed workflow
+
+Use `CORE_CHANNEL=dev` for the Infrastructure web GUI described below. The
+default channel keeps the legacy Dash GUI without login.
 
 - `deploy-core.sh` and `stop-core.sh`: central Measurement Plane platform.
 - `bootstrap-supervisor-node.sh`: one-time enrollment of a Linux resource server.
@@ -14,7 +17,8 @@ from **GUI → Infrastructure**. Those operations use mTLS, not SSH.
 ## Development-only acceptance lab
 
 - `run-local-virtual-gui.sh`: builds the current source tree and starts the local
-  core stack used with `../vm-lab`. Although the hardware drivers are virtual,
+  core stack used with `../vm-lab`. It defaults to legacy Dash; set
+  `CORE_CHANNEL=dev` for the newer web GUI. Although the hardware drivers are virtual,
   capability discovery and measurement traffic are real NATS traffic.
 - `deploy-laptop-virtual-lab.sh` and `stop-laptop-virtual-lab.sh`: older
   single-laptop fixture that starts virtual agents directly. It is retained only
