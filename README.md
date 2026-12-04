@@ -155,6 +155,10 @@ The separate [Lima lab](../vm-lab/README.md) remains available for testing remot
 
 The scripts select these files explicitly. There is no need to choose a Compose
 file yourself, and an old `docker-compose.override.yml` is not loaded implicitly.
+Published images support both `linux/amd64` and `linux/arm64`, so the virtual lab
+runs natively on Apple Silicon. The physical Swabian and Kinesis vendor drivers
+are available only in the Intel/AMD resource-agent images; their ARM images use
+the virtual drivers.
 For direct inspection, without starting anything:
 
 ```bash
@@ -196,3 +200,9 @@ python3 -m unittest discover -s tests -v
 Tests render all four stack/channel combinations with Docker Compose and exercise
 launcher actions using a fake Docker command. They do not stop or redeploy your
 running containers, connect to hardware, or push images.
+
+To also verify that every published image has both architectures (requires registry access):
+
+```bash
+VERIFY_IMAGE_PLATFORMS=1 python3 -m unittest discover -s tests -v
+```
