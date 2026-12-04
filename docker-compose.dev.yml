@@ -1,9 +1,6 @@
 services:
   measurement-plane-gui:
     image: ghcr.io/measurement-plane/gui:dev
-    depends_on:
-      - measurement-api
-      - topology-service
 
   measurement-api:
     image: ghcr.io/measurement-plane/gui-api:dev

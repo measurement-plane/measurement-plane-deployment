@@ -2,7 +2,7 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+ROOT_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 PKI_DIR="${SUPERVISOR_PKI_DIR:-$ROOT_DIR/secrets/supervisor-pki}"
 umask 077
 mkdir -p "$PKI_DIR/nodes"

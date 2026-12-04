@@ -2,6 +2,10 @@
 
 This guide starts with a new Ubuntu or Debian server and ends with a server that appears in **GUI → Infrastructure** and can deploy, start, stop, restart, inspect, and stream logs from Measurement Plane resource agents.
 
+This is an optional workflow for the **development web GUI** (`./scripts/deploy-core.sh --dev`).
+The default legacy GUI has no Infrastructure workspace; use the installers in
+`scripts/agents/` on each resource host instead.
+
 ## What must be done once
 
 A completely empty server cannot accept a command from the GUI because it has no trusted control service yet. One bootstrap installation is therefore unavoidable. The bootstrap installs the small `measurement-plane-resource-supervisor` systemd service and gives it a node-specific TLS identity. After that installation, normal operation does not use SSH: all GUI control travels through the supervisor's mTLS API.
@@ -70,8 +74,12 @@ Do not expose port `9443` broadly to the Internet. mTLS rejects unauthenticated 
 
 From `measurement-plane-deployment` on the control laptop:
 
+The bundle tools read the supervisor code from a sibling `resource-supervisor`
+checkout. Keep those two repositories beside each other for this one-time setup;
+normal core and virtual deployments need only `measurement-plane-deployment`.
+
 ```bash
-./scripts/bootstrap-supervisor-node.sh \
+./scripts/setup/bootstrap-supervisor-node.sh \
   alice \
   10.10.101.25 \
   admin@10.10.101.25 \
@@ -94,7 +102,7 @@ The command creates a node-specific bundle, copies it over verified SSH, runs it
 Generate the bundle on the control laptop:
 
 ```bash
-./scripts/create-supervisor-node-bundle.sh alice 10.10.101.25 9443
+./scripts/setup/create-supervisor-node-bundle.sh alice 10.10.101.25 9443
 ```
 
 The resulting archive is placed under:

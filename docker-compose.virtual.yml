@@ -1,0 +1,63 @@
+# Add simulated resource agents to the same core. No physical devices or source builds.
+x-virtual-tagger: &virtual-tagger
+  image: ghcr.io/measurement-plane/detection-agent:latest
+  restart: unless-stopped
+  depends_on:
+    - nats
+  environment: &tagger-environment
+    BROKER_URL: nats://nats:4222
+    TT_TYPE: virtual
+    PPS_CHANNEL: "8"
+    TT_CHANNELS: "1|2|3|4|8"
+    MAX_EVENTS: "10000000"
+    BUFFER_SECONDS: "10"
+    VIRTUAL_SECONDS: "${VIRTUAL_SECONDS:-20}"
+    VIRTUAL_EVENTS_PER_SECOND: "${VIRTUAL_EVENTS_PER_SECOND:-500000}"
+    VIRTUAL_SEED: "${VIRTUAL_SEED:-12345}"
+    TT_TRIGGER_LEVELS: ""
+    TT_EVENT_DIVIDERS: ""
+    TT_DEAD_TIMES: ""
+    TT_DELAYS: ""
+
+x-virtual-polarizer: &virtual-polarizer
+  image: ghcr.io/measurement-plane/polarization-controller:latest
+  restart: unless-stopped
+  depends_on:
+    - nats
+
+services:
+  apc-service:
+    environment:
+      - APC_DRIVER_TYPE=virtual
+
+  detection-alice:
+    <<: *virtual-tagger
+    environment:
+      <<: *tagger-environment
+      ENDPOINT: /timetagger/alice
+      TT_SERIAL: virtual-alice
+
+  detection-bob:
+    <<: *virtual-tagger
+    environment:
+      <<: *tagger-environment
+      ENDPOINT: /timetagger/bob
+      TT_SERIAL: virtual-bob
+
+  polarization-alice:
+    <<: *virtual-polarizer
+    environment:
+      BROKER_URL: nats://nats:4222
+      ENDPOINT: /polarizer/alice
+      DRIVER_TYPE: virtual
+      HWP_ADDR: VIRTUAL_HWP_ALICE
+      QWP_ADDR: VIRTUAL_QWP_ALICE
+
+  polarization-bob:
+    <<: *virtual-polarizer
+    environment:
+      BROKER_URL: nats://nats:4222
+      ENDPOINT: /polarizer/bob
+      DRIVER_TYPE: virtual
+      HWP_ADDR: VIRTUAL_HWP_BOB
+      QWP_ADDR: VIRTUAL_QWP_BOB

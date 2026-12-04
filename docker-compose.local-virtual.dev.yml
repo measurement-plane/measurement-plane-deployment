@@ -1,9 +1,0 @@
-services:
-  measurement-plane-gui:
-    build:
-      dockerfile: GUI/Dockerfile.web
-    depends_on:
-      measurement-api:
-        condition: service_healthy
-      topology-service:
-        condition: service_healthy

@@ -1,164 +1,198 @@
 # Measurement Plane deployment
 
-The default deployment uses the stable **Python/Dash GUI without login** from
-`ghcr.io/measurement-plane/gui:latest`. The newer web GUI with login and the
-Infrastructure/topology workspaces is available explicitly through
-`CORE_CHANNEL=dev`; its images use `:dev`.
+**The default is the legacy Python/Dash GUI without login, published as
+`ghcr.io/measurement-plane/gui:latest`.** The newer web GUI is selected explicitly
+with `--dev` and uses `gui:dev`.
 
-The development web GUI has the following operating model:
+There are two normal deployment commands. Both run published images, work from
+any directory, start in the background, and accept `up`, `down`, `logs`, or `status`.
+You need Docker with Compose v2 and Internet access to pull images. The core also
+uses OpenSSL to initialize its local supervisor certificates when first started.
 
-1. run the core platform on one control-plane server;
-2. enroll each Linux resource server once with the mTLS resource supervisor;
-3. add those servers in **GUI → Infrastructure**;
-4. deploy and operate detection or polarization-controller agents from the GUI;
-5. create the optical topology in the GUI or import its JSON document.
+## Real deployment
 
-The topology and remote-server inventory are persisted by `topology-service`.
-They are not defined in deployment scripts. The standard stack discovers only
-agents that are actually advertising on NATS; it does not inject Alice, Bob, or
-predefined resource fixtures.
-
-## Start the core platform
-
-Copy the production environment template and replace the credentials:
+Run these commands from this repository on the control-plane machine. On the
+first installation, copy the configuration and edit it for your lab:
 
 ```bash
-cp env/core.env.example .env
-```
-
-Configure the broker and service endpoints in `.env`. The API credentials and
-`AUTH_SECRET` are used by the development web GUI, not the legacy Dash interface.
-Start the stable platform with:
-
-```bash
+cp -n env/core.env.example .env
+# Edit .env, then start:
 ./scripts/deploy-core.sh
 ```
 
-That command deliberately uses the legacy GUI from `latest`. To test the current
-GUI, topology, and entanglement-distribution work without changing production,
-use the development channel instead:
+Open **http://localhost:8050**, or `http://CONTROL_PLANE_IP:8050` from another machine.
+The legacy GUI requires no login. To update an existing deployment, `git pull`
+and run the same deployment command again: it pulls images before applying the stack.
 
 ```bash
-CORE_CHANNEL=dev ./scripts/deploy-core.sh
+./scripts/deploy-core.sh status
+./scripts/deploy-core.sh logs
+./scripts/deploy-core.sh down
 ```
 
-The GUI build script publishes `:dev` by default and rejects development builds
-targeting `:latest`. Stable GUI releases must explicitly select `GUI_VARIANT=legacy`.
-The stable Dash renderer supports Gaussian coincidence fits and CAR; imported
-configurations keep old `peak0`/`time_bin` values through a field-name migration.
+`down` preserves the topology volume. Closing the terminal or leaving log viewing
+with Ctrl+C keeps the deployed services running. The scripts never overwrite
+`.env`, remove unrelated containers, or prune Docker networks.
 
-Open <http://localhost:8050>. The default interface is Dash with no login. In the
-development channel it is the web frontend with login. The stack also includes
-NATS, measurement API, topology service, experiment orchestrator, coincidences
-analyzer, polarization analyzer, TWTT capability, entanglement-distribution
-service capability, and APC service.
+The core includes NATS, GUI, measurement API, topology service, experiment
+orchestrator, coincidences analyzer, polarization analyzer, TWTT capability,
+entanglement distribution, and APC service. **The polarization analyzer is
+already included.** Physical time taggers and polarization controllers run on
+their resource hosts; use the optional installers below.
 
-Stop it from another terminal with:
+Keep `BROKER_URL=nats://nats:4222` for the included broker. Resource agents outside
+this Compose network must connect to `nats://CONTROL_PLANE_IP:4222`. For remote
+browser use, set `ORCHESTRATOR_PUBLIC_URL=http://CONTROL_PLANE_IP:18080` in `.env`.
+API credentials in the template apply to the development web GUI.
+
+## Virtual deployment on a Mac or Linux machine
+
+Start Docker Desktop on a Mac, then run:
 
 ```bash
-./scripts/stop-core.sh
+./scripts/deploy-virtual.sh
 ```
 
-## Add a resource server
-
-A server must first receive a small allow-listed supervisor and its mTLS
-identity. SSH is used only for this one-time enrollment; agent deployment,
-lifecycle, status, and live logs subsequently use the supervisor API.
-
-For a server reachable as `10.10.101.25` with SSH user `admin`:
+Open **http://localhost:8050**. This uses the same legacy GUI plus two virtual
+time taggers and two virtual polarization controllers. Their endpoints are
+`/timetagger/alice`, `/timetagger/bob`, `/polarizer/alice`, and `/polarizer/bob`.
+APC also uses its virtual driver. Measurements use the normal agents and NATS
+messaging; only the hardware drivers are simulated. No Lima VMs or sibling
+source repositories are needed.
 
 ```bash
-./scripts/bootstrap-supervisor-node.sh \
-  alice \
-  10.10.101.25 \
-  admin@10.10.101.25 \
-  9443 \
-  22
+./scripts/deploy-virtual.sh status
+./scripts/deploy-virtual.sh logs
+./scripts/deploy-virtual.sh down
 ```
 
-Then open **Infrastructure** and add:
+Defaults come from `env/virtual.env.example`. To customize them, copy that file
+to `env/virtual.env` and edit it. The virtual launcher always uses its internal
+NATS broker and virtual APC driver, even if the shell has real-hardware settings.
+It does not read the real deployment's `.env` by default.
 
-- Name: any useful display name, such as `Alice`
-- Supervisor address: the exact stable IP/DNS name used in the bootstrap command
-- mTLS port: `9443`
+Real and virtual deployments have separate Compose projects and topology volumes.
+They use the same host ports by default, so normally run one at a time. To run
+both simultaneously, change **all four** ports in `env/virtual.env`, for example:
 
-The server card reports whether the supervisor, certificate, and Docker engine
-are healthy. Select that server in **Deploy resource agent**, fill in the unique
-agent endpoint, NATS address as seen from the remote server, and hardware or
-virtual-driver settings, then click **Deploy agent**. Progress, readiness,
-failure reason, controls, and live logs remain grouped under that server.
+```ini
+GUI_HOST_PORT=8051
+NATS_HOST_PORT=4223
+NATS_WS_HOST_PORT=8081
+ORCHESTRATOR_HOST_PORT=18081
+```
 
-The complete preparation and GUI workflow is in
-[Resource server onboarding](docs/RESOURCE_SUPERVISOR_ONBOARDING.md).
+Then open the virtual GUI at `http://localhost:8051`. Port 8051 must also be free.
 
-## Create the topology
+## Development GUI
 
-Resource-server registration and topology design are separate:
-
-- **Infrastructure** says where agents may run and controls their containers.
-- **Topology** describes optical source/analyzer nodes and their links.
-- A topology node binds only to resource agents currently discovered through
-  their Measurement Plane advertisements.
-
-Use **+ Source** or **+ Polarization analyzer**, drag nodes into place, configure
-their live resource bindings, and link two selected nodes. Every change is sent
-immediately to `topology-service`; refreshing the page restores its last accepted
-topology. Importing JSON goes through the same server-side validation.
-
-## Run entanglement distribution
-
-Create two active **Polarization analyzer** topology nodes. Each node must bind
-one live polarization controller plus its H and V time-tagger channels. Open
-**Operations → Services**, choose **Entanglement distribution**, and select the
-two analyzer nodes. The service resolves those bindings from the topology
-service, reports the temporary routing approval, streams the polarization
-fringes as they are measured, then displays the tomography basis matrix.
-
-The caller supplies only the two analyzer node IDs. Link-specific coincidence
-defaults live in `.env` under `ENTANGLEMENT_*`; calibrate
-`ENTANGLEMENT_PEAK0_PS` for the installed optical path before a physical run.
-
-## Local Lima acceptance lab
-
-The sibling `vm-lab` directory is an isolated development fixture for testing
-the same GUI-managed workflow without physical devices. It creates two servers
-and lets the GUI deploy agents using virtual hardware drivers. It does not
-bypass mTLS and no longer injects predefined resources into topology discovery.
+Add `--dev` to either deployment command and its later actions:
 
 ```bash
-../vm-lab/up.sh
-CORE_CHANNEL=dev ./scripts/run-local-virtual-gui.sh
+./scripts/deploy-core.sh --dev
+# Or, with simulated hardware:
+./scripts/deploy-virtual.sh --dev
+./scripts/deploy-virtual.sh --dev logs
+./scripts/deploy-virtual.sh --dev down
 ```
 
-The local helper follows the same channel rule: without `CORE_CHANNEL=dev`, it
-builds the legacy Dash GUI. Select `dev` explicitly for the Infrastructure and
-topology workspaces used by the Lima acceptance workflow.
+This switches the images that have a development channel: GUI, measurement API,
+topology service, polarization analyzer, and entanglement distribution. Other
+services share their `latest` release between both channels. The Compose dev
+file contains only image tags; ports, configuration, services, and volumes come
+from the shared base. `latest` continues to mean the legacy GUI.
 
-See [`vm-lab/README.md`](../vm-lab/README.md) for its port mappings and first-time
-enrollment. Files whose names include `virtual`, `laptop`, `real-lab`, or direct
-agent deploy scripts are compatibility/development tooling; they are not part of
-the recommended GUI-managed production workflow. See [scripts/README.md](scripts/README.md).
+The development GUI has a login (`admin` / `admin` in the virtual template),
+Topology, and Infrastructure. Set credentials in `.env` for a real deployment.
+`CORE_CHANNEL=dev ./scripts/deploy-core.sh` remains supported for existing usage.
+Selecting `--dev` changes the GUI in the selected stack; use separate ports and
+the virtual stack above if you want to view both interfaces simultaneously.
 
-## Security and persistence
+## Optional hardware-agent installers
 
-- Supervisor PKI is generated under ignored `secrets/supervisor-pki/`; back it up
-  securely and never copy the CA private key to a resource server.
-- Restrict TCP `9443` to the topology-service host even though mTLS is mandatory.
-- Resource servers need outbound access to GHCR and to the NATS broker.
-- `topology-data` stores the accepted topology and registered-server inventory.
-- Resource-agent containers use `--restart unless-stopped`; the supervisor is a
-  systemd service enabled at boot.
+Run these **on the machine connected to the corresponding hardware**. Copy only
+the examples you need into `env/`, set each unique endpoint, NATS address, and
+device settings, then run its installer:
 
-## Script map
+```bash
+cp -n env/agents/detection-agent.env.example env/detection-agent.env
+# Edit env/detection-agent.env, including BROKER_URL and TT_SERIAL.
+./scripts/agents/deploy-detection-agent.sh
+./scripts/agents/deploy-detection-agent.sh logs
+```
 
-The normal workflow needs only these scripts:
+| Installer in `scripts/agents/` | Configuration in `env/` | Purpose |
+| --- | --- | --- |
+| `deploy-detection-agent.sh` | `detection-agent.env` | Physical time tagger; retains Windows usbipd support |
+| `deploy-polarization-controller.sh` | `polarization-controller.env` | Waveplate controller beside the hardware |
+| `deploy-snspd-agent.sh` | `snspd-agent.env` | Optional SNSPD controller; real hardware requires unit-specific bias limits |
+| `deploy-wss-controller.sh` | `wss-controller.env` | Optional wavelength-selective switch |
 
-| Script | Purpose |
+All four support `up` (default), `down`, `logs`, and `status`. They start detached,
+pull the image before replacing their named container, and use `unless-stopped`
+restart behavior. Use `ENV_FILE=/path/to/alice.env` for multiple devices or an
+existing custom configuration. Existing `env/*.env` paths are unchanged.
+
+Agent config files use literal `KEY=value` lines, optionally quoting the whole
+value. Channels such as `1|2|8` need no shell escaping. `DOCKER_EXTRA_ARGS` accepts
+space-separated Docker flags with quoted paths; it does not execute shell code.
+On Docker Desktop, `host.docker.internal` reaches services on the host. On a
+remote resource server, use the actual control-plane IP instead.
+
+The development GUI can alternatively manage detection and polarization-controller
+agents through an enrolled resource supervisor. The one-time tools live in
+`scripts/setup/`; follow [resource-server onboarding](docs/RESOURCE_SUPERVISOR_ONBOARDING.md).
+That advanced workflow is optional for the legacy GUI and the all-Docker virtual lab.
+The separate [Lima lab](../vm-lab/README.md) remains available for testing remote hosts.
+
+## Compose files and configuration
+
+| File | Utility |
 | --- | --- |
-| `deploy-core.sh` | Start the central platform |
-| `stop-core.sh` | Stop the central platform |
-| `bootstrap-supervisor-node.sh` | Enroll one resource server once |
-| `create-supervisor-node-bundle.sh` | Build an offline/manual enrollment bundle |
-| `init-supervisor-pki.sh` | Initialize the control-plane trust material |
+| `docker-compose.yml` | Complete shared core, default legacy `gui:latest` |
+| `docker-compose.dev.yml` | Only `:dev` image overrides; combined with the base |
+| `docker-compose.virtual.yml` | Adds simulated resource agents and virtual APC; combined with the base, optionally with dev |
 
-All other scripts are catalogued and scoped in [scripts/README.md](scripts/README.md).
+The scripts select these files explicitly. There is no need to choose a Compose
+file yourself, and an old `docker-compose.override.yml` is not loaded implicitly.
+For direct inspection, without starting anything:
+
+```bash
+docker compose --env-file env/core.env.example -f docker-compose.yml config
+```
+
+`ENV_FILE` overrides a launcher's configuration path. `COMPOSE_PROJECT_NAME`
+overrides its project name. `GUI_HOST_PORT`, `NATS_HOST_PORT`, `NATS_WS_HOST_PORT`,
+and `ORCHESTRATOR_HOST_PORT` control published ports. Entanglement defaults use
+`COINCIDENCES_INTEGRATION_TIME_S` (seconds per histogram),
+`ENTANGLEMENT_REPETITIONS`, and `ENTANGLEMENT_PEAK_TRACKING_HISTORY_COUNT`
+(number of fitted positions, default 300). Older `ENTANGLEMENT_INTEGRATION_MS`
+continues to work when `COINCIDENCES_INTEGRATION_TIME_S` is absent.
+
+The normal core keeps the existing `measurement-plane-deployment_topology-data`
+volume. If you previously used the removed source-build local Compose stack,
+its topology is in `measurement-plane-deployment_local-topology-data`. To reuse
+that volume, set this in your selected env file **before starting**:
+
+```ini
+TOPOLOGY_DATA_VOLUME=measurement-plane-deployment_local-topology-data
+```
+
+Do not share a topology volume between two running stacks. Certificates remain
+under ignored `secrets/supervisor-pki/`; keep those files with your deployment.
+
+The duplicate source-build local Compose pair and its custom Dockerfiles were
+removed. Old start/stop aliases, laptop launchers, and whole-lab SSH launchers were
+also removed. Use the two main commands and their actions instead; optional
+single-agent installers and one-time supervisor setup are in their own folders.
+Application source builds belong to their application repositories.
+
+## Verification
+
+```bash
+python3 -m unittest discover -s tests -v
+```
+
+Tests render all four stack/channel combinations with Docker Compose and exercise
+launcher actions using a fake Docker command. They do not stop or redeploy your
+running containers, connect to hardware, or push images.

@@ -13,7 +13,7 @@ SSH_TARGET="$3"
 SUPERVISOR_PORT="${4:-9443}"
 SSH_PORT="${5:-22}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-BUNDLE="$($SCRIPT_DIR/create-supervisor-node-bundle.sh "$NODE_NAME" "$CERT_ADDRESS" "$SUPERVISOR_PORT")"
+BUNDLE="$("$SCRIPT_DIR/create-supervisor-node-bundle.sh" "$NODE_NAME" "$CERT_ADDRESS" "$SUPERVISOR_PORT")"
 REMOTE_DIR="/tmp/measurement-plane-supervisor-$NODE_NAME"
 
 ssh -p "$SSH_PORT" "$SSH_TARGET" "mkdir -p '$REMOTE_DIR'"
