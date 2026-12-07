@@ -84,6 +84,32 @@ ORCHESTRATOR_HOST_PORT=18081
 
 Then open the virtual GUI at `http://localhost:8051`. Port 8051 must also be free.
 
+## Development coincidence analyzer with the legacy GUI
+
+Select the analyzer image independently of the GUI. After pulling this deployment
+repository, run:
+
+```bash
+COINCIDENCES_ANALYZER_TAG=dev ./scripts/deploy-core.sh
+```
+
+For a permanent selection, put `COINCIDENCES_ANALYZER_TAG=dev` in the deployment
+`.env` file and run `./scripts/deploy-core.sh`. The GUI stays on the legacy
+`gui:latest`. For simulated hardware, use the same variable with
+`./scripts/deploy-virtual.sh`, or put it in `env/virtual.env`.
+
+Return to the stable analyzer with:
+
+```bash
+COINCIDENCES_ANALYZER_TAG=latest ./scripts/deploy-core.sh
+```
+
+An immutable version tag can replace `dev` for repeatable tests. The optimized
+analyzer reports `histogram_processing_ms`, `fit_and_metrics_processing_ms`,
+`analysis_processing_ms`, and `input_queue_depth_messages`. Check these together
+with `input_dropped_messages`, `data_gap_count`, and acquisition timestamps in
+the saved results to distinguish computation time, backlog, and missing data.
+
 ## Development GUI
 
 Add `--dev` to either deployment command and its later actions:
@@ -97,7 +123,7 @@ Add `--dev` to either deployment command and its later actions:
 ```
 
 This switches the images that have a development channel: GUI, measurement API,
-topology service, polarization analyzer, and entanglement distribution. Other
+topology service, coincidence analyzer, polarization analyzer, and entanglement distribution. Other
 services share their `latest` release between both channels. The Compose dev
 file contains only image tags; ports, configuration, services, and volumes come
 from the shared base. `latest` continues to mean the legacy GUI.
@@ -107,6 +133,7 @@ Topology, and Infrastructure. Set credentials in `.env` for a real deployment.
 `CORE_CHANNEL=dev ./scripts/deploy-core.sh` remains supported for existing usage.
 Selecting `--dev` changes the GUI in the selected stack; use separate ports and
 the virtual stack above if you want to view both interfaces simultaneously.
+`COINCIDENCES_ANALYZER_TAG` overrides the analyzer tag in either channel.
 
 ## Optional hardware-agent installers
 

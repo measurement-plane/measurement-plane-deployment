@@ -19,6 +19,7 @@ deploy_stack() {
         echo "Usage: $(basename "$0") [--dev] [up|down|logs|status]"
         echo "Default: up with the legacy GUI (:latest). --dev selects development image tags."
         echo "ENV_FILE selects configuration; COMPOSE_PROJECT_NAME selects a separate stack."
+        echo "COINCIDENCES_ANALYZER_TAG=dev selects the development analyzer independently of the GUI."
         return 0 ;;
       *) echo "Unknown argument: $arg. Use --help." >&2; return 2 ;;
     esac

@@ -46,7 +46,7 @@ class ComposeTests(unittest.TestCase):
 
     def test_dev_changes_only_image_tags(self):
         expected = {'measurement-plane-gui', 'measurement-api', 'topology-service',
-                    'polarization-analyzer', 'entanglement-distribution'}
+                    'coincidences-analyzer', 'polarization-analyzer', 'entanglement-distribution'}
         for mode in ('core', 'virtual'):
             base = json.loads(json.dumps(self.configs[mode, False]))
             dev = json.loads(json.dumps(self.configs[mode, True]))
@@ -60,6 +60,24 @@ class ComposeTests(unittest.TestCase):
                     other['image'] = service['image']
             self.assertEqual(changed, expected)
             self.assertEqual(base, dev)
+
+    def test_analyzer_dev_tag_keeps_legacy_gui_and_other_services(self):
+        for mode in ('core', 'virtual'):
+            base = render(mode=mode)
+            selected = render(mode=mode, settings='COINCIDENCES_ANALYZER_TAG=dev\n')
+            self.assertEqual(selected['services']['measurement-plane-gui']['image'],
+                             'ghcr.io/measurement-plane/gui:latest')
+            self.assertEqual(selected['services']['coincidences-analyzer']['image'],
+                             'ghcr.io/measurement-plane/coincidences-analyzer:dev')
+            selected['services']['coincidences-analyzer']['image'] = base['services']['coincidences-analyzer']['image']
+            self.assertEqual(selected, base)
+
+    def test_analyzer_tag_override_supports_pinning_in_either_channel(self):
+        for dev in (False, True):
+            for tag in ('latest', 'perf-immutable-tag'):
+                config = render(dev=dev, settings=f'COINCIDENCES_ANALYZER_TAG={tag}\n')
+                self.assertEqual(config['services']['coincidences-analyzer']['image'],
+                                 f'ghcr.io/measurement-plane/coincidences-analyzer:{tag}')
 
     def test_virtual_resources_have_no_hardware_access(self):
         services = self.configs['virtual', False]['services']

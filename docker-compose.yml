@@ -58,7 +58,7 @@ services:
       - nats
 
   coincidences-analyzer:
-    image: ghcr.io/measurement-plane/coincidences-analyzer:latest
+    image: ghcr.io/measurement-plane/coincidences-analyzer:${COINCIDENCES_ANALYZER_TAG:-latest}
     environment:
       - BROKER_URL=${BROKER_URL:-nats://nats:4222}
       - ENDPOINT=${COINCIDENCES_ENDPOINT:-coincidences_analyzer}

@@ -1,4 +1,7 @@
 services:
+  coincidences-analyzer:
+    image: ghcr.io/measurement-plane/coincidences-analyzer:${COINCIDENCES_ANALYZER_TAG:-dev}
+
   measurement-plane-gui:
     image: ghcr.io/measurement-plane/gui:dev
 
