@@ -97,6 +97,20 @@ class ComposeTests(unittest.TestCase):
         self.assertEqual(services['detection-alice']['environment']['VIRTUAL_SEED'],
                          services['detection-bob']['environment']['VIRTUAL_SEED'])
 
+    def test_recorded_replay_uses_readonly_data_and_selected_channels(self):
+        services = render(mode='virtual', settings='VIRTUAL_REPLAY_ENABLED=1\nVIRTUAL_DATA_DIR=/tmp/recordings\n'
+                          'VIRTUAL_DATASET_FILE=/virtual-data/capture-10s.npz\nVIRTUAL_ALICE_CHANNELS=1|8\n'
+                          'VIRTUAL_BOB_CHANNELS=3|8\nVIRTUAL_DETECTION_IMAGE=ghcr.io/measurement-plane/detection-agent:dev\n')['services']
+        for side, source, channels in (('alice','a55','1|8'),('bob','jqi','3|8')):
+            tagger=services['detection-'+side]
+            self.assertTrue(tagger['image'].endswith(':dev'))
+            self.assertEqual(tagger['environment']['VIRTUAL_REPLAY_ENABLED'],'1')
+            self.assertEqual(tagger['environment']['VIRTUAL_REPLAY_SOURCE'],source)
+            self.assertEqual(tagger['environment']['TT_CHANNELS'],channels)
+            mount=next(value for value in tagger['volumes'] if value['target']=='/virtual-data')
+            self.assertEqual(mount['source'],'/tmp/recordings')
+            self.assertTrue(mount['read_only'])
+
     def test_no_source_builds_or_fixed_container_names(self):
         for config in self.configs.values():
             for service in config['services'].values():

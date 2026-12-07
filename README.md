@@ -84,6 +84,41 @@ ORCHESTRATOR_HOST_PORT=18081
 
 Then open the virtual GUI at `http://localhost:8051`. Port 8051 must also be free.
 
+## Replay captured real time tags in the virtual deployment
+
+The virtual taggers can replay an original local NPZ capture with `a_<WR>` and
+`b_<WR>` arrays, using the normal detection-agent PPS processing, compression,
+and streaming path. Add the following to `env/virtual.env`:
+
+```ini
+VIRTUAL_DETECTION_IMAGE=ghcr.io/measurement-plane/detection-agent:dev
+VIRTUAL_REPLAY_ENABLED=1
+VIRTUAL_DATA_DIR=/absolute/path/to/recordings
+VIRTUAL_DATASET_FILE=/virtual-data/capture-10s.npz
+VIRTUAL_ALICE_CHANNELS=1|8
+VIRTUAL_BOB_CHANNELS=3|8
+VIRTUAL_REPLAY_JQI_LABEL_OFFSET_S=-1
+COINCIDENCES_ANALYZER_TAG=dev
+```
+
+Then run `./scripts/deploy-virtual.sh`. The capture directory is mounted read-only
+and its data are not published in the image or Git. Original photon timestamps
+repeat at their recorded event density with no additional jitter, drift, or
+background. The ten-second source loops continuously with fresh PPS/Unix labels.
+Small readout batches allow subsecond detector frames.
+
+The December 4 capture has an old label mismatch: Alice replays `a55[N]` and Bob
+replays `jqi[N-1]` into the same new WR interval. The arrays themselves are unchanged;
+set the offset to `0` for recordings whose saved labels are aligned.
+
+In the legacy GUI select `/timetagger/alice`, channel **1**, and
+`/timetagger/bob`, channel **3**, with `peak0_ps=-304870324`, `range_ns=5`,
+`time_bin_ns=0.2`, `coincidence_window_ns=1`, and `integration_time_s=0.2`.
+The real capture produces about 1.4 million and 17 thousand singles/s.
+
+Set `VIRTUAL_REPLAY_ENABLED=0` to use generated virtual data again. The default
+template retains generated data so a fresh clone needs no private recording.
+
 ## Development coincidence analyzer with the legacy GUI
 
 Select the analyzer image independently of the GUI. After pulling this deployment

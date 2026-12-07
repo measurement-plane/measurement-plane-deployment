@@ -1,9 +1,11 @@
 # Add simulated resource agents to the same core. No physical devices or source builds.
 x-virtual-tagger: &virtual-tagger
-  image: ghcr.io/measurement-plane/detection-agent:latest
+  image: ${VIRTUAL_DETECTION_IMAGE:-ghcr.io/measurement-plane/detection-agent:latest}
   restart: unless-stopped
   depends_on:
     - nats
+  volumes:
+    - ${VIRTUAL_DATA_DIR:-./data/virtual}:/virtual-data:ro
   environment: &tagger-environment
     BROKER_URL: nats://nats:4222
     TT_TYPE: virtual
@@ -14,6 +16,9 @@ x-virtual-tagger: &virtual-tagger
     VIRTUAL_SECONDS: "${VIRTUAL_SECONDS:-20}"
     VIRTUAL_EVENTS_PER_SECOND: "${VIRTUAL_EVENTS_PER_SECOND:-500000}"
     VIRTUAL_SEED: "${VIRTUAL_SEED:-12345}"
+    VIRTUAL_DATASET_FILE: "${VIRTUAL_DATASET_FILE:-/tmp/virtual-timetags.npz}"
+    VIRTUAL_REPLAY_ENABLED: "${VIRTUAL_REPLAY_ENABLED:-0}"
+    VIRTUAL_REPLAY_JQI_LABEL_OFFSET_S: "${VIRTUAL_REPLAY_JQI_LABEL_OFFSET_S:--1}"
     TT_TRIGGER_LEVELS: ""
     TT_EVENT_DIVIDERS: ""
     TT_DEAD_TIMES: ""
@@ -36,6 +41,8 @@ services:
       <<: *tagger-environment
       ENDPOINT: /timetagger/alice
       TT_SERIAL: virtual-alice
+      TT_CHANNELS: "${VIRTUAL_ALICE_CHANNELS:-1|2|3|4|8}"
+      VIRTUAL_REPLAY_SOURCE: a55
 
   detection-bob:
     <<: *virtual-tagger
@@ -43,6 +50,8 @@ services:
       <<: *tagger-environment
       ENDPOINT: /timetagger/bob
       TT_SERIAL: virtual-bob
+      TT_CHANNELS: "${VIRTUAL_BOB_CHANNELS:-1|2|3|4|8}"
+      VIRTUAL_REPLAY_SOURCE: jqi
 
   polarization-alice:
     <<: *virtual-polarizer
