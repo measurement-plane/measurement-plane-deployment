@@ -144,7 +144,7 @@ class ComposeTests(unittest.TestCase):
         env = render(settings='COINCIDENCES_INTEGRATION_TIME_S=900\nENTANGLEMENT_REPETITIONS=4\nENTANGLEMENT_PEAK_TRACKING_HISTORY_COUNT=25\n')['services']['entanglement-distribution']['environment']
         self.assertEqual(env['COINCIDENCES_INTEGRATION_TIME_S'], '900')
         self.assertEqual(env['COINCIDENCES_REPETITIONS'], '4')
-        self.assertEqual(env['COINCIDENCES_PEAK_TRACKING_HISTORY_COUNT'], '25')
+        self.assertNotIn('COINCIDENCES_PEAK_TRACKING_HISTORY_COUNT', env)
         result = subprocess.run(['docker', 'compose', '--env-file', '/dev/null', '-f', str(ROOT / 'docker-compose.yml'),
                                  'config', '--format', 'json'], env=clean_env(), capture_output=True, text=True, check=True)
         old = json.loads(result.stdout)['services']['entanglement-distribution']['environment']

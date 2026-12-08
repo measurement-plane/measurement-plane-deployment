@@ -112,7 +112,7 @@ replays `jqi[N-1]` into the same new WR interval. The arrays themselves are unch
 set the offset to `0` for recordings whose saved labels are aligned.
 
 In the legacy GUI select `/timetagger/alice`, channel **1**, and
-`/timetagger/bob`, channel **3**, with `peak0_ps=-304870324`, `range_ns=5`,
+`/timetagger/bob`, channel **3**, with `initial_delay_ps=-304870324`, `range_ns=5`,
 `time_bin_ns=0.2`, `coincidence_window_ns=1`, and `integration_time_s=0.2`.
 The real capture produces about 1.4 million and 17 thousand singles/s.
 
@@ -231,8 +231,9 @@ docker compose --env-file env/core.env.example -f docker-compose.yml config
 overrides its project name. `GUI_HOST_PORT`, `NATS_HOST_PORT`, `NATS_WS_HOST_PORT`,
 and `ORCHESTRATOR_HOST_PORT` control published ports. Entanglement defaults use
 `COINCIDENCES_INTEGRATION_TIME_S` (seconds per histogram),
-`ENTANGLEMENT_REPETITIONS`, and `ENTANGLEMENT_PEAK_TRACKING_HISTORY_COUNT`
-(number of fitted positions, default 300). Older `ENTANGLEMENT_INTEGRATION_MS`
+and `ENTANGLEMENT_REPETITIONS`. Peak following automatically averages roughly
+five minutes of valid positions, with at least three measurements; there is no
+tracking-sensitivity environment setting. Older `ENTANGLEMENT_INTEGRATION_MS`
 continues to work when `COINCIDENCES_INTEGRATION_TIME_S` is absent.
 
 The normal core keeps the existing `measurement-plane-deployment_topology-data`
@@ -268,3 +269,9 @@ To also verify that every published image has both architectures (requires regis
 ```bash
 VERIFY_IMAGE_PLATFORMS=1 python3 -m unittest discover -s tests -v
 ```
+
+Stable release `2026.12.08` promotes the legacy Dash GUI and current SciPy
+coincidences implementation to `latest`. The new web GUI remains `gui:dev`.
+The release manifest in `releases/2026.12.08.json` records immutable image
+digests, source revisions, and the shared framework revision. Normal deployment
+commands continue to select the stable `latest` images.

@@ -1,0 +1,201 @@
+{
+  "release": "2026.12.08",
+  "release_date": "2026-12-08",
+  "default_channel": "latest",
+  "stable_gui": "legacy",
+  "development_gui_channel": "dev",
+  "framework": {
+    "version": "0.2.2",
+    "repository": "https://github.com/measurement-plane/measurement_plane",
+    "revision": "e1fcbdc3a1d68594e0346de360c623b705865e07",
+    "source_tag": "v2026.12.08"
+  },
+  "source_revisions": {
+    "measurement_plane": "e1fcbdc3a1d68594e0346de360c623b705865e07",
+    "coincidences-analyzer": "a692c11b52c135db4872867d190ffc4735f03bd1",
+    "detection-agent": "2a138008204a162683d676e91901190cbfbce20f",
+    "polarization-analyzer": "d48e6e1d6237a8da193d4eb609d567d78d515870",
+    "twtt-capability": "2c7e35b0b31fcedb94e2f64cd057eb841360f0d8",
+    "entanglement-distribution": "69c71455f050efe937101d9f45f9c279b9408538",
+    "GUI": "cec6857095e2825903c06bca8d4654ada6b76704"
+  },
+  "images": [
+    {
+      "component": "coincidences-analyzer",
+      "image": "ghcr.io/measurement-plane/coincidences-analyzer:2026.12.08",
+      "digest": "sha256:52ce3992649405a4aa741e143ebdab29c1f1e624acbf5397a65dc80d081f3032",
+      "pinned_image": "ghcr.io/measurement-plane/coincidences-analyzer@sha256:52ce3992649405a4aa741e143ebdab29c1f1e624acbf5397a65dc80d081f3032",
+      "aliases": [
+        "ghcr.io/measurement-plane/coincidences-analyzer:latest",
+        "ghcr.io/measurement-plane/coincidences-analyzer:dev"
+      ],
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "source_repository": "https://github.com/measurement-plane/coincidences-analyzer",
+      "source_revision": "a692c11b52c135db4872867d190ffc4735f03bd1",
+      "source_tag": "v2026.12.08",
+      "framework_revision": "e1fcbdc3a1d68594e0346de360c623b705865e07"
+    },
+    {
+      "component": "gui-legacy",
+      "image": "ghcr.io/measurement-plane/gui:2026.12.08",
+      "digest": "sha256:c0aa1d0a362bf3cd12907d51571acc6bf51ca387d5d0163167ae2e519060bea0",
+      "pinned_image": "ghcr.io/measurement-plane/gui@sha256:c0aa1d0a362bf3cd12907d51571acc6bf51ca387d5d0163167ae2e519060bea0",
+      "aliases": [
+        "ghcr.io/measurement-plane/gui:latest",
+        "ghcr.io/measurement-plane/gui:legacy"
+      ],
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "source_repository": "https://github.com/measurement-plane/GUI",
+      "source_revision": "cec6857095e2825903c06bca8d4654ada6b76704",
+      "source_tag": "v2026.12.08",
+      "framework_revision": "e1fcbdc3a1d68594e0346de360c623b705865e07",
+      "variant": "legacy"
+    },
+    {
+      "component": "gui-development",
+      "image": "ghcr.io/measurement-plane/gui:dev-2026.12.08",
+      "digest": "sha256:e33e53f17e0498c68c7bc32ea621c1128b3290754ceb0ab49b53769ffe911e4a",
+      "pinned_image": "ghcr.io/measurement-plane/gui@sha256:e33e53f17e0498c68c7bc32ea621c1128b3290754ceb0ab49b53769ffe911e4a",
+      "aliases": [
+        "ghcr.io/measurement-plane/gui:dev"
+      ],
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "source_repository": "https://github.com/measurement-plane/GUI",
+      "source_revision": "cec6857095e2825903c06bca8d4654ada6b76704",
+      "source_tag": "v2026.12.08",
+      "variant": "development"
+    },
+    {
+      "component": "gui-api",
+      "image": "ghcr.io/measurement-plane/gui-api:2026.12.08",
+      "digest": "sha256:6beb73619fb8bbe6b5f9ea08dda01c96714241e292e30f6ae94aaa6032069d12",
+      "pinned_image": "ghcr.io/measurement-plane/gui-api@sha256:6beb73619fb8bbe6b5f9ea08dda01c96714241e292e30f6ae94aaa6032069d12",
+      "aliases": [
+        "ghcr.io/measurement-plane/gui-api:latest",
+        "ghcr.io/measurement-plane/gui-api:dev"
+      ],
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "source_repository": "https://github.com/measurement-plane/GUI",
+      "source_revision": "cec6857095e2825903c06bca8d4654ada6b76704",
+      "source_tag": "v2026.12.08",
+      "framework_revision": "e1fcbdc3a1d68594e0346de360c623b705865e07",
+      "variant": "api"
+    },
+    {
+      "component": "detection-agent",
+      "image": "ghcr.io/measurement-plane/detection-agent:2026.12.08",
+      "digest": "sha256:ceec5d9455e33177c02fb1d836eda158660fb3ffb51df8a3a420b883ce97b45a",
+      "pinned_image": "ghcr.io/measurement-plane/detection-agent@sha256:ceec5d9455e33177c02fb1d836eda158660fb3ffb51df8a3a420b883ce97b45a",
+      "aliases": [
+        "ghcr.io/measurement-plane/detection-agent:latest",
+        "ghcr.io/measurement-plane/detection-agent:dev"
+      ],
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "source_repository": "https://github.com/measurement-plane/detection-agent",
+      "source_revision": "2a138008204a162683d676e91901190cbfbce20f",
+      "source_tag": "v2026.12.08",
+      "framework_revision": "e1fcbdc3a1d68594e0346de360c623b705865e07"
+    },
+    {
+      "component": "polarization-analyzer",
+      "image": "ghcr.io/measurement-plane/polarization-analyzer:2026.12.08",
+      "digest": "sha256:2bf31e08184217f2190eb503bf8b152257327f7c82ff2ccad8f7dc5f6af02ec2",
+      "pinned_image": "ghcr.io/measurement-plane/polarization-analyzer@sha256:2bf31e08184217f2190eb503bf8b152257327f7c82ff2ccad8f7dc5f6af02ec2",
+      "aliases": [
+        "ghcr.io/measurement-plane/polarization-analyzer:latest",
+        "ghcr.io/measurement-plane/polarization-analyzer:dev"
+      ],
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "source_repository": "https://github.com/measurement-plane/polarization-analyzer",
+      "source_revision": "d48e6e1d6237a8da193d4eb609d567d78d515870",
+      "source_tag": "v2026.12.08",
+      "framework_revision": "e1fcbdc3a1d68594e0346de360c623b705865e07"
+    },
+    {
+      "component": "twtt-capability",
+      "image": "ghcr.io/measurement-plane/twtt-capability:2026.12.08",
+      "digest": "sha256:13e57263031230c75afc8496b544c90113a7658d98e9d7f5e6429cf80823bbb7",
+      "pinned_image": "ghcr.io/measurement-plane/twtt-capability@sha256:13e57263031230c75afc8496b544c90113a7658d98e9d7f5e6429cf80823bbb7",
+      "aliases": [
+        "ghcr.io/measurement-plane/twtt-capability:latest",
+        "ghcr.io/measurement-plane/twtt-capability:dev"
+      ],
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "source_repository": "https://github.com/measurement-plane/twtt-capability",
+      "source_revision": "2c7e35b0b31fcedb94e2f64cd057eb841360f0d8",
+      "source_tag": "v2026.12.08",
+      "framework_revision": "e1fcbdc3a1d68594e0346de360c623b705865e07"
+    },
+    {
+      "component": "entanglement-distribution",
+      "image": "ghcr.io/measurement-plane/entanglement-distribution:2026.12.08",
+      "digest": "sha256:a59b06cb4b25c2cdcdabec4f2bf37d80ae190dc9cd52df4d183bb2a00ed5ace3",
+      "pinned_image": "ghcr.io/measurement-plane/entanglement-distribution@sha256:a59b06cb4b25c2cdcdabec4f2bf37d80ae190dc9cd52df4d183bb2a00ed5ace3",
+      "aliases": [
+        "ghcr.io/measurement-plane/entanglement-distribution:latest",
+        "ghcr.io/measurement-plane/entanglement-distribution:dev"
+      ],
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "source_repository": "https://github.com/measurement-plane/entanglement-distribution",
+      "source_revision": "69c71455f050efe937101d9f45f9c279b9408538",
+      "source_tag": "v2026.12.08",
+      "framework_revision": "e1fcbdc3a1d68594e0346de360c623b705865e07"
+    }
+  ],
+  "validation": {
+    "analyzer_tests_passed": 100,
+    "published_analyzer_tests_passed": 100,
+    "framework_tests_passed_per_python_version": 23,
+    "framework_python_versions": [
+      "3.9",
+      "3.12"
+    ],
+    "live_recorded_timetag_replay": {
+      "integration_times_s": [
+        0.2,
+        1,
+        2
+      ],
+      "repetitions_per_case": 5,
+      "all_fits_valid": true,
+      "rate_statistics_only_after_group": true,
+      "input_dropped_messages": 0,
+      "data_gap_count": 0,
+      "peak_search_found": true,
+      "stop_confirmed_for_analyzer_and_detectors": true
+    },
+    "legacy_gui_http_health": "passed",
+    "development_gui_http_health": "passed",
+    "measurement_api_http_health": "passed"
+  },
+  "notes": [
+    "Normal deployment uses the legacy Dash GUI under gui:latest.",
+    "The new web GUI remains under gui:dev; future GUI development uses the dev source branch.",
+    "Versioned image tags and digests identify this release independently of mutable latest/dev aliases.",
+    "Unchanged infrastructure images are outside this component release."
+  ]
+}
