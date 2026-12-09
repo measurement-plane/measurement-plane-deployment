@@ -2,6 +2,10 @@
 x-virtual-tagger: &virtual-tagger
   image: ${VIRTUAL_DETECTION_IMAGE:-ghcr.io/measurement-plane/detection-agent:latest}
   restart: unless-stopped
+  labels:
+    measurement-plane.resource-supervisor: "true"
+    measurement-plane.agent-type: detection_agent
+    measurement-plane.scope: "${COMPOSE_PROJECT_NAME:-measurement-plane-virtual}"
   depends_on:
     - nats
   volumes:
@@ -27,10 +31,32 @@ x-virtual-tagger: &virtual-tagger
 x-virtual-polarizer: &virtual-polarizer
   image: ghcr.io/measurement-plane/polarization-controller:latest
   restart: unless-stopped
+  labels:
+    measurement-plane.resource-supervisor: "true"
+    measurement-plane.agent-type: polarization_controller_agent
+    measurement-plane.scope: "${COMPOSE_PROJECT_NAME:-measurement-plane-virtual}"
   depends_on:
     - nats
 
 services:
+  virtual-supervisor:
+    image: ${VIRTUAL_SUPERVISOR_IMAGE:-ghcr.io/measurement-plane/resource-supervisor:0.2.0}
+    restart: unless-stopped
+    command: ["--config", "/etc/supervisor/config.json"]
+    environment:
+      SUPERVISOR_SCOPE: "${COMPOSE_PROJECT_NAME:-measurement-plane-virtual}"
+      SUPERVISOR_NETWORK: "${COMPOSE_PROJECT_NAME:-measurement-plane-virtual}_default"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./config/virtual-supervisor.json:/etc/supervisor/config.json:ro
+      - ./secrets/supervisor-pki/ca.crt:/run/supervisor/ca.crt:ro
+      - ./secrets/supervisor-pki/nodes/local-virtual/server.crt:/run/supervisor/server.crt:ro
+      - ./secrets/supervisor-pki/nodes/local-virtual/server.key:/run/supervisor/server.key:ro
+
+  topology-service:
+    environment:
+      LOCAL_SUPERVISOR_ADDRESS: virtual-supervisor
+
   apc-service:
     environment:
       - APC_DRIVER_TYPE=virtual

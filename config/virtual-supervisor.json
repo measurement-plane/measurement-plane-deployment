@@ -1,0 +1,9 @@
+{
+  "nodeName": "local-virtual",
+  "listen": "0.0.0.0",
+  "port": 9443,
+  "caCertificate": "/run/supervisor/ca.crt",
+  "serverCertificate": "/run/supervisor/server.crt",
+  "serverKey": "/run/supervisor/server.key",
+  "pullPolicy": "if_not_present"
+}

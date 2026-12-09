@@ -6,6 +6,35 @@ This is an optional workflow for the **development web GUI** (`./scripts/deploy-
 The default legacy GUI has no Infrastructure workspace; use the installers in
 `scripts/agents/` on each resource host instead.
 
+For the all-Docker virtual deployment on a Mac, no remote-server enrollment is
+needed: `./scripts/deploy-virtual.sh --dev` automatically registers **Local virtual
+agents** and manages the four simulated containers. Lima VMs are separate servers
+and are not started by this command.
+
+## What is alive, registered, or managed?
+
+| Display | Meaning |
+| --- | --- |
+| Resource agents advertising | Agents publishing capabilities on NATS; this does not prove their server is enrolled |
+| Registered server, connected | Its certificate was accepted and its supervisor can inspect Docker |
+| Registered server, unreachable | The node stays saved; its error explains routing, certificate, supervisor, or Docker failure |
+| Managed agent | A container returned by that server's supervisor, including stopped containers |
+| Discovered agent without management | A NATS resource with no matching supervisor inventory; measurements can work while lifecycle controls are unavailable |
+
+A GUI restart never stops remote agents. Their containers and supervisors run
+independently and reconnect to NATS. Server registrations, deployment records,
+and last known container inventory are stored in the control plane's persistent
+topology volume. Keep the same Compose project/`TOPOLOGY_DATA_VOLUME` and the
+same `secrets/supervisor-pki` directory across upgrades. Changing computers or
+creating a different project gives you a separate registry and trust identity;
+copy the appropriate saved volume/certificates securely or enroll the nodes in
+the new control plane. Do not delete volumes to fix a connection problem.
+
+If a previously reached server goes offline, it stays visible with its last
+known agents marked **unreachable**. Those are historical states, not proof that
+the agents are still running. Lifecycle buttons are disabled until reconnection.
+For a server never reached successfully, no container inventory is available yet.
+
 ## What must be done once
 
 A completely empty server cannot accept a command from the GUI because it has no trusted control service yet. One bootstrap installation is therefore unavoidable. The bootstrap installs the small `measurement-plane-resource-supervisor` systemd service and gives it a node-specific TLS identity. After that installation, normal operation does not use SSH: all GUI control travels through the supervisor's mTLS API.
@@ -16,7 +45,7 @@ The supervisor has no general shell endpoint. It supports only health, allow-lis
 
 The target should have:
 
-- Ubuntu or Debian with systemd and a supported Python 3;
+- Ubuntu or Debian with systemd and Python 3.10 or newer (for example Ubuntu 22.04+);
 - an IP address or DNS name routable from the machine running `topology-service`;
 - a stable address, because that exact IP/DNS name is placed in its server certificate;
 - inbound TCP port `9443` allowed from the topology-service host only;
@@ -128,7 +157,7 @@ After confirming the service is active, securely delete the transferred archive 
 2. Open **Infrastructure**.
 3. Under **Remote nodes**, enter a display name, the certified IP address, and port `9443`.
 4. Click **Add remote node**.
-5. Click **Test**.
+5. Click **Check now**.
 
 A successful test reports the certificate-authenticated node name, supervisor version, and Docker version. A certificate whose SAN does not match the entered address is rejected.
 

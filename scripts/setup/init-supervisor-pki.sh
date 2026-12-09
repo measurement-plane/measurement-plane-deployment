@@ -44,6 +44,23 @@ if [ ! -f "$PKI_DIR/topology-client.key" ] || [ ! -f "$PKI_DIR/topology-client.c
     rm -f "$PKI_DIR/topology-client.csr" "$PKI_DIR/topology-client.ext"
 fi
 
+if [ "${1:-}" = "--virtual" ]; then
+    NODE_PKI="$PKI_DIR/nodes/local-virtual"
+    mkdir -p "$NODE_PKI"
+    if [ ! -f "$NODE_PKI/server.key" ] || [ ! -f "$NODE_PKI/server.crt" ] || \
+        ! openssl verify -CAfile "$PKI_DIR/ca.crt" "$NODE_PKI/server.crt" >/dev/null 2>&1; then
+        openssl genrsa -out "$NODE_PKI/server.key" 3072
+        openssl req -new -sha256 -key "$NODE_PKI/server.key" -out "$NODE_PKI/server.csr" \
+            -subj "/CN=local-virtual/O=Measurement Plane"
+        printf 'basicConstraints=critical,CA:FALSE\nsubjectAltName=DNS:virtual-supervisor\nextendedKeyUsage=serverAuth\nkeyUsage=critical,digitalSignature,keyEncipherment\n' > "$NODE_PKI/server.ext"
+        openssl x509 -req -sha256 -days 825 -in "$NODE_PKI/server.csr" \
+            -CA "$PKI_DIR/ca.crt" -CAkey "$PKI_DIR/ca.key" -CAcreateserial \
+            -extfile "$NODE_PKI/server.ext" -out "$NODE_PKI/server.crt"
+        rm -f "$NODE_PKI/server.csr" "$NODE_PKI/server.ext"
+    fi
+    chmod 600 "$NODE_PKI/server.key"
+fi
+
 chmod 600 "$PKI_DIR"/*.key
 chmod 644 "$PKI_DIR"/*.crt
 echo "Supervisor PKI is ready in $PKI_DIR"

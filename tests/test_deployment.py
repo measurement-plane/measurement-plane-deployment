@@ -81,7 +81,7 @@ class ComposeTests(unittest.TestCase):
 
     def test_virtual_resources_have_no_hardware_access(self):
         services = self.configs['virtual', False]['services']
-        self.assertEqual(len(services), len(self.configs['core', False]['services']) + 4)
+        self.assertEqual(len(services), len(self.configs['core', False]['services']) + 5)
         for side in ('alice', 'bob'):
             detector = services[f'detection-{side}']
             polarizer = services[f'polarization-{side}']
@@ -96,6 +96,21 @@ class ComposeTests(unittest.TestCase):
         self.assertEqual(services['apc-service']['environment']['APC_DRIVER_TYPE'], 'virtual')
         self.assertEqual(services['detection-alice']['environment']['VIRTUAL_SEED'],
                          services['detection-bob']['environment']['VIRTUAL_SEED'])
+
+    def test_virtual_management_is_scoped_and_has_no_public_listener(self):
+        config = render(mode='virtual', project='isolated-test')
+        services = config['services']
+        supervisor = services['virtual-supervisor']
+        self.assertFalse(supervisor.get('ports'))
+        self.assertEqual(supervisor['environment']['SUPERVISOR_SCOPE'], 'isolated-test')
+        self.assertEqual(supervisor['environment']['SUPERVISOR_NETWORK'], 'isolated-test_default')
+        self.assertEqual(services['topology-service']['environment']['LOCAL_SUPERVISOR_ADDRESS'], 'virtual-supervisor')
+        for name in ('detection-alice', 'detection-bob', 'polarization-alice', 'polarization-bob'):
+            self.assertEqual(services[name]['labels']['measurement-plane.resource-supervisor'], 'true')
+            self.assertEqual(services[name]['labels']['measurement-plane.scope'], 'isolated-test')
+        for mount in supervisor['volumes']:
+            self.assertNotIn('ca.key', mount['target'])
+            self.assertNotIn('topology-client.key', mount['target'])
 
     def test_recorded_replay_uses_readonly_data_and_selected_channels(self):
         services = render(mode='virtual', settings='VIRTUAL_REPLAY_ENABLED=1\nVIRTUAL_DATA_DIR=/tmp/recordings\n'

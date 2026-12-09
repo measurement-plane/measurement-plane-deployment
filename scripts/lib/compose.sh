@@ -61,7 +61,11 @@ deploy_stack() {
   case "$action" in
     up)
       "${compose[@]}" pull
-      "$root/scripts/setup/init-supervisor-pki.sh"
+      if [[ "$mode" == virtual ]]; then
+        "$root/scripts/setup/init-supervisor-pki.sh" --virtual
+      else
+        "$root/scripts/setup/init-supervisor-pki.sh"
+      fi
       "${compose[@]}" up -d --remove-orphans
       echo "Started $mode stack ($channel). Use $0 status or $0 logs to inspect it."
       ;;

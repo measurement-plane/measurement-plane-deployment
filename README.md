@@ -60,6 +60,14 @@ APC also uses its virtual driver. Measurements use the normal agents and NATS
 messaging; only the hardware drivers are simulated. No Lima VMs or sibling
 source repositories are needed.
 
+In the development GUI, **Infrastructure → Local virtual agents** manages these
+four containers: status, start, stop, restart, remove, and live logs. A local
+resource supervisor is included automatically. It uses mTLS, exposes no host
+port, and controls only containers labeled for this Compose project. Its Docker
+socket mount is confined to that supervisor; the GUI and topology service do
+not receive the socket. Rerunning deployment recreates any of the four default
+containers that you previously removed.
+
 ```bash
 ./scripts/deploy-virtual.sh status
 ./scripts/deploy-virtual.sh logs
@@ -165,10 +173,22 @@ from the shared base. `latest` continues to mean the legacy GUI.
 
 The development GUI has a login (`admin` / `admin` in the virtual template),
 Topology, and Infrastructure. Set credentials in `.env` for a real deployment.
+The resource count means **advertising on NATS**, which is separate from server
+management. Infrastructure also lists discovered agents whose server is not
+enrolled, and explains how to enroll it. Registered servers and their last known
+agent inventory survive GUI/topology-service recreation in the topology volume.
+An offline server remains visible as unreachable, with stale agent states
+marked; controls return when its supervisor reconnects.
 `CORE_CHANNEL=dev ./scripts/deploy-core.sh` remains supported for existing usage.
 Selecting `--dev` changes the GUI in the selected stack; use separate ports and
 the virtual stack above if you want to view both interfaces simultaneously.
 `COINCIDENCES_ANALYZER_TAG` overrides the analyzer tag in either channel.
+
+Measurement parameters use forms generated from each capability's schema:
+numeric inputs with units and bounds, option menus, and nested groups/lists.
+Invalid values are rejected before starting. Execution-mode choices come from
+the capability's supported modes. Both coincidence measurement and peak search
+use detector nodes selected from the saved topology.
 
 ## Optional hardware-agent installers
 
