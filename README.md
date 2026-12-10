@@ -309,9 +309,21 @@ git pull
 
 The development analyzer advertises one coincidence capability. Automatic
 searches within a maximum fiber-path difference, chooses histogram settings,
-and reacquires lost peaks. Manual exposes fixed-delay controls. The first sigma
+and reacquires lost peaks. Turn Automatic off for manual controls; the optional
+Follow peak switch then recenters and reacquires within the same fiber bound
+while preserving every manual histogram and timing setting. The first sigma
 guess is 1 ns. Short field descriptions and remembered defaults come from the
 capability. A `coincidence-parameters` volume preserves per-detector settings
 across container recreation. Keep this volume to retain them.
 
 The stable `latest` GUI and analyzer remain the released legacy versions.
+
+
+Running measurements in the development GUI have **Reconfigure → Apply settings**.
+Updates keep the same tab, history, and temporary results file. The shared client
+performs a confirmed acquisition handover, which can leave a brief acquisition
+gap and resets an unfinished integration/repetition group. Stop remains available
+during updates. Use **Download data so far** to download the complete saved JSONL
+prefix repeatedly during collection; downloading does not erase it. After Stop,
+the same button returns the complete saved experiment. Closing the tab, starting
+it again, or recreating the API container clears its temporary results.
