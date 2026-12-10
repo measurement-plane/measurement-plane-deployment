@@ -1,5 +1,11 @@
 # Onboarding a new resource server with mTLS
 
+For the complete physical-installation workflow, including **enabling SSH on
+Ubuntu/Linux and Windows**, SSH keys, Docker, and Windows USB setup, start with
+[the real-deployment guide](REAL_DEPLOYMENT.md). Its [Windows supervisor section](REAL_DEPLOYMENT.md#windows-host-with-a-wsl-linux-supervisor)
+explains the Linux/systemd requirement and the WSL alternative. The installer
+below does not run natively in Windows PowerShell.
+
 This guide starts with a new Ubuntu or Debian server and ends with a server that appears in **GUI → Infrastructure** and can deploy, start, stop, restart, inspect, and stream logs from Measurement Plane resource agents.
 
 This is an optional workflow for the **development web GUI** (`./scripts/deploy-core.sh --dev`).
@@ -99,9 +105,20 @@ sudo ufw status
 
 Do not expose port `9443` broadly to the Internet. mTLS rejects unauthenticated clients, but network restriction remains useful defense in depth.
 
+## Use the control plane's existing CA
+
+Run bundle generation from the same deployment checkout/PKI used by the core.
+If the core is on another server, administer that server and generate bundles
+there. A fresh laptop checkout otherwise creates a different CA, which the
+running topology service does not trust. Use the core's existing PKI for all
+node bundles.
+Keep CA/client private keys away from resource hosts; transfer only their own
+node bundle. The machine running SSH bootstrap also needs its own SSH access
+and firewall allowance, separate from your laptop's access.
+
 ## Option A: one-command bootstrap over temporary SSH
 
-From `measurement-plane-deployment` on the control laptop:
+From `measurement-plane-deployment` on the control-plane host:
 
 The bundle tools read the supervisor code from a sibling `resource-supervisor`
 checkout. Keep those two repositories beside each other for this one-time setup;
@@ -128,7 +145,7 @@ The command creates a node-specific bundle, copies it over verified SSH, runs it
 
 ## Option B: bootstrap without control-plane SSH
 
-Generate the bundle on the control laptop:
+Generate the bundle on the control-plane host:
 
 ```bash
 ./scripts/setup/create-supervisor-node-bundle.sh alice 10.10.101.25 9443

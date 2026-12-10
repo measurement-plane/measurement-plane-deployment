@@ -4,12 +4,18 @@
 `ghcr.io/measurement-plane/gui:latest`.** The newer web GUI is selected explicitly
 with `--dev` and uses `gui:dev`.
 
+**Start-to-finish physical installation guide:** [Real deployment, including Linux/Windows server preparation and SSH setup](docs/REAL_DEPLOYMENT.md).
+
 There are two normal deployment commands. Both run published images, work from
 any directory, start in the background, and accept `up`, `down`, `logs`, or `status`.
 You need Docker with Compose v2 and Internet access to pull images. The core also
 uses OpenSSL to initialize its local supervisor certificates when first started.
 
 ## Real deployment
+
+For a new installation, follow the [complete real-deployment guide](docs/REAL_DEPLOYMENT.md)
+first. It covers the core, SSH/key setup, Docker, hardware agents, and optional
+dev-GUI enrollment, with separate Linux and Windows instructions.
 
 Run these commands from this repository on the control-plane machine. On the
 first installation, copy the configuration and edit it for your lab:
@@ -187,8 +193,9 @@ the virtual stack above if you want to view both interfaces simultaneously.
 Measurement parameters use forms generated from each capability's schema:
 numeric inputs with units and bounds, option menus, and nested groups/lists.
 Invalid values are rejected before starting. Execution-mode choices come from
-the capability's supported modes. Both coincidence measurement and peak search
-use detector nodes selected from the saved topology.
+the capability's supported modes. Development coincidence analysis uses detector
+nodes selected from the saved topology and integrates peak search in Automatic
+mode.
 
 ## Optional hardware-agent installers
 
