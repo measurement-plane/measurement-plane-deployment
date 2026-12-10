@@ -295,3 +295,23 @@ coincidences implementation to `latest`. The new web GUI remains `gui:dev`.
 The release manifest in `releases/2026.12.08.json` records immutable image
 digests, source revisions, and the shared framework revision. Normal deployment
 commands continue to select the stable `latest` images.
+
+## Unified coincidence analysis (development branch)
+
+For the new Automatic / Manual workflow, use this repository's `dev` branch:
+
+```bash
+git switch dev
+git pull
+./scripts/deploy-virtual.sh --dev
+# Or: ./scripts/deploy-core.sh --dev
+```
+
+The development analyzer advertises one coincidence capability. Automatic
+searches within a maximum fiber-path difference, chooses histogram settings,
+and reacquires lost peaks. Manual exposes fixed-delay controls. The first sigma
+guess is 1 ns. Short field descriptions and remembered defaults come from the
+capability. A `coincidence-parameters` volume preserves per-detector settings
+across container recreation. Keep this volume to retain them.
+
+The stable `latest` GUI and analyzer remain the released legacy versions.

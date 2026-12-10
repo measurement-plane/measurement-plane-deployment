@@ -62,6 +62,8 @@ services:
     environment:
       - BROKER_URL=${BROKER_URL:-nats://nats:4222}
       - ENDPOINT=${COINCIDENCES_ENDPOINT:-coincidences_analyzer}
+    volumes:
+      - coincidence-parameters:/data/coincidences
     depends_on:
       - nats
 
@@ -116,5 +118,6 @@ services:
       - nats
 
 volumes:
+  coincidence-parameters:
   topology-data:
     name: ${TOPOLOGY_DATA_VOLUME:-${COMPOSE_PROJECT_NAME:-measurement-plane-deployment}_topology-data}

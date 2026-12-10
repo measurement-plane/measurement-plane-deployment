@@ -173,6 +173,13 @@ class ComposeTests(unittest.TestCase):
         config = render(settings='TOPOLOGY_DATA_VOLUME=measurement-plane-deployment_local-topology-data\n')
         self.assertEqual(config['volumes']['topology-data']['name'], 'measurement-plane-deployment_local-topology-data')
 
+    def test_coincidence_parameter_memory_is_persistent_and_project_isolated(self):
+        for project in ('measurement-plane-deployment', 'measurement-plane-virtual'):
+            config = render(project=project)
+            self.assertEqual(config['volumes']['coincidence-parameters']['name'], f'{project}_coincidence-parameters')
+            mounts = config['services']['coincidences-analyzer']['volumes']
+            self.assertTrue(any(m['source']=='coincidence-parameters' and m['target']=='/data/coincidences' for m in mounts))
+
     def test_host_ports_are_configurable(self):
         services = render(settings='GUI_HOST_PORT=8051\nNATS_HOST_PORT=4223\nNATS_WS_HOST_PORT=8081\nORCHESTRATOR_HOST_PORT=18081\n')['services']
         self.assertEqual(services['measurement-plane-gui']['ports'][0]['published'], '8051')
