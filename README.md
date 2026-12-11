@@ -6,8 +6,8 @@ Latest: `./scripts/deploy-core.sh` · Dev: `./scripts/deploy-core.sh --dev`.
 
 There are two normal deployment commands. Both run published images, work from
 any directory, start in the background, and accept `up`, `down`, `logs`, or `status`.
-You need Docker with Compose v2 and Internet access to pull images. The core also
-uses OpenSSL to initialize its local supervisor certificates when first started.
+Images are public; no registry login is needed. Install Docker with Compose v2
+and OpenSSL; Internet access is needed to pull images.
 
 ## Real deployment
 
@@ -289,7 +289,7 @@ Tests render all four stack/channel combinations with Docker Compose and exercis
 launcher actions using a fake Docker command. They do not stop or redeploy your
 running containers, connect to hardware, or push images.
 
-To also verify that every published image has both architectures (requires registry access):
+To verify anonymous image access and both architectures (requires Internet access):
 
 ```bash
 VERIFY_IMAGE_PLATFORMS=1 python3 -m unittest discover -s tests -v
