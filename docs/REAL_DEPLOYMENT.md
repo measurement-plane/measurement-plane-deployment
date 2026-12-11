@@ -184,6 +184,20 @@ packages and pull agent images.
 4. Choose physical or virtual mode and enter the instrument settings.
 5. Click **Deploy agent**. Use its Start/Stop/Restart/Remove buttons and logs afterward.
 
+For a **Detection agent**, set the driver mode, serial, acquired channels, PPS
+channel, maximum events, and buffer duration. **Channel settings** provides one
+row per acquired channel: trigger level (V), event divider, dead time (ps), and
+input delay (ps). Blank cells leave the device setting unchanged; the PPS divider
+is fixed to 1. These are the [Swabian API units](https://www.swabianinstruments.com/static/documentation/TimeTagger/api/TimeTagger.html).
+
+Initial defaults match the launcher: channels 1–8, PPS 8, 10,000,000 events,
+10 s buffer, 0.5 V trigger levels, and divider 10 on channels 1–4. **Virtual data**
+controls the simulated duration, rate, seed, and optional file path inside the
+agent. **PPS timing** exposes the server/PPS tolerance (default 0.49 s).
+
+For a server connected with an older management service, click **Connect** and
+enter its SSH login once to upgrade it before deploying with these settings.
+
 Stop other software using the same instrument before deploying its agent.
 Create detector nodes in **Topology** and bind them to the advertised
 endpoint/channel when configuring measurements.

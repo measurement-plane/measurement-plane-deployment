@@ -40,7 +40,7 @@ x-virtual-polarizer: &virtual-polarizer
 
 services:
   virtual-supervisor:
-    image: ${VIRTUAL_SUPERVISOR_IMAGE:-ghcr.io/measurement-plane/resource-supervisor:0.2.0}
+    image: ${VIRTUAL_SUPERVISOR_IMAGE:-ghcr.io/measurement-plane/resource-supervisor:0.3.0}
     restart: unless-stopped
     command: ["--config", "/etc/supervisor/config.json"]
     environment:
