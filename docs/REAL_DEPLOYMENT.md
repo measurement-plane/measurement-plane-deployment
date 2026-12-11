@@ -2,7 +2,7 @@
 
 The control plane runs the GUI and analysis services. A small supervisor on each
 hardware server lets the GUI deploy agents there. Follow sections 1–5 for a new
-installation; existing servers use [later connections](#55-later-connections).
+installation; existing servers use [later connections](#54-later-connections).
 Section 6 is the terminal alternative.
 
 - [1. Choose the deployment path](#1-choose-the-deployment-path)
@@ -31,7 +31,7 @@ Dev version:
 ## 2. Requirements
 
 - Control plane: Git, Docker with Compose v2, OpenSSL, Python 3, and an SSH client.
-- Hardware server: Linux/systemd with Python 3.10+, or Ubuntu/WSL on Windows.
+- Hardware server: Ubuntu 22.04+/Debian 12+ with systemd, or Windows with WSL 2 support; SSH and an administrator account.
 - Physical Swabian/Kinesis drivers: Intel/AMD (`linux/amd64`); ARM images use virtual drivers.
 
 Install Docker for the [control-plane OS](https://docs.docker.com/engine/install/).
@@ -53,8 +53,7 @@ Replace these example addresses with your own:
 | --- | --- |
 | Browser → control plane | `8050` |
 | Agents → control plane (NATS) | `4222` |
-| Admin/bootstrap computer → hardware server (optional SSH) | `22` |
-| Control plane → managed server (optional supervisor) | `9443` |
+| Control plane → hardware server (GUI connection and management) | `22` |
 | Browser → orchestrator, when used | `18080` |
 | Browser → NATS WebSocket, when used | `8080` |
 
@@ -117,459 +116,90 @@ editing `.env`. **Optional diagnostics:** `status` lists the containers and
 
 ## 5. Bring up the infrastructure from the GUI
 
-**First connection only:** complete 5.1–5.3 once when enrolling a new hardware
-server. This prepares it for GUI management; it is not required for every
-measurement, GUI restart, or reconnection. The Infrastructure workspace requires `--dev`.
+Use the dev GUI (`./scripts/deploy-core.sh --dev`). **Server setup is needed only
+for the first connection.** Later, reuse the saved server and its agents.
 
-If the server is already registered, use [later connections](#55-later-connections).
-Keep the control plane's persistent volume and `secrets/supervisor-pki` so it
-remembers servers and trusts their installed identities.
+### 5.1 Enable SSH on the server — first connection only
 
-| Action | When needed | Purpose |
-| --- | --- | --- |
-| Prepare the server (5.1) | Once; skip software already installed | Provide the runtime and installation access |
-| Install supervisor (5.2) | Once per new server | Let the GUI control Docker on that server |
-| Add remote node (5.3) | Once per server in this control plane | Save its address and connection details |
-| Deploy agent (5.4) | For a new agent or an intentional redeployment | Run the resource agent beside the hardware |
-| Reconnect (5.5) | Later use | Reuse the saved server and agents |
-
-**Labels below:** Required = needed for the chosen workflow; Only if = conditional;
-Optional = convenience; Recommended = a useful verification or security check.
-
-### 5.1 Prepare the hardware server
-
-This guide uses SSH for the initial remote installation. **SSH is required for
-that method**, but not for later GUI control. If installing at the server's
-console instead, skip SSH setup and use the [local bundle installation](RESOURCE_SUPERVISOR_ONBOARDING.md#option-b-bootstrap-without-control-plane-ssh).
+SSH lets the GUI install and manage the server. Use an account with administrator
+permissions and its account password. You do not need to generate SSH keys,
+copy certificates, clone repositories, or install Docker yourself.
 
 #### Linux server
 
-**Required — runtime, once if missing.** On Ubuntu 22.04+ / Debian 12+, Python runs
-the supervisor and CA certificates support HTTPS downloads:
+On Ubuntu 22.04+ / Debian 12+, run once on the server:
 
 ```bash
 sudo apt-get update
-sudo apt-get install -y python3 ca-certificates
-```
-
-**Required — Docker.** It runs the agent containers. Check whether it is installed:
-
-```bash
-docker --version
-```
-
-Keep a working installation. Only if missing, use the [Ubuntu](https://docs.docker.com/engine/install/ubuntu/)
-or [Debian](https://docs.docker.com/engine/install/debian/) instructions. Installing
-Ubuntu's `docker.io` alongside Docker's `containerd.io` causes a package conflict.
-
-Start Docker now and enable it at boot; `docker version` confirms the daemon answers:
-
-```bash
-sudo systemctl enable --now docker
-sudo docker version
-```
-
-**Required for SSH installation — remote access.** These commands let the control
-plane log in for installation. Skip them if SSH already works:
-
-```bash
 sudo apt-get install -y openssh-server
 sudo systemctl enable --now ssh
 ```
 
-**Required — note the server address** for its certificate and GUI entry. If
-you do not know it, this lists the Linux network interfaces:
-
-```bash
-ip -br address
-```
-**Only if firewall rules are needed**, allow the admin/control-plane addresses:
-
-```bash
-sudo ufw allow from 192.168.50.30 to any port 22 proto tcp
-sudo ufw allow from 192.168.50.10 to any port 22 proto tcp
-sudo ufw allow from 192.168.50.10 to any port 9443 proto tcp
-```
-
-**Recommended — test installation access.** From the control-plane host, log in
-with the server's sudo-capable account, then return to the control-plane terminal:
-
-```bash
-ssh ADMIN_USER@192.168.50.21
-```
-
-<details>
-<summary>Recommended: check the host fingerprint on the first SSH connection</summary>
-
-A fingerprint identifies the SSH server's key. Comparing it confirms that you
-are trusting the intended server before sending login credentials. It is a
-security check, not a measurement-plane requirement. SSH remembers the accepted
-key; a changed-key warning needs investigation.
-
-**On the server's trusted local console:**
-
-```bash
-sudo ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub
-```
-
-Compare this value with the first SSH prompt on the control plane.
-[OpenSSH host-key verification](https://man.openbsd.org/ssh.1#VERIFYING_HOST_KEYS).
-
-</details>
-
-<details>
-<summary>Optional: use an SSH key for Linux login</summary>
-
-An SSH key avoids entering the server account password for each SSH command.
-Password login also works. `ssh-keygen` creates a key pair; `ssh-copy-id` installs
-only its public key on the server; `ssh -i` tests that login.
-
-**On the control-plane host**, create a key if needed; keep an existing key unchanged:
-
-```bash
-ssh-keygen -t ed25519 -f "$HOME/.ssh/measurement_plane_ed25519" -C measurement-plane-admin
-ssh-copy-id -i "$HOME/.ssh/measurement_plane_ed25519.pub" ADMIN_USER@192.168.50.21
-ssh -i "$HOME/.ssh/measurement_plane_ed25519" ADMIN_USER@192.168.50.21
-```
-
-Without `ssh-copy-id`, copy the public key with:
-
-```bash
-cat "$HOME/.ssh/measurement_plane_ed25519.pub" | ssh ADMIN_USER@192.168.50.21 'umask 077; mkdir -p ~/.ssh; cat >> ~/.ssh/authorized_keys; chmod 700 ~/.ssh; chmod 600 ~/.ssh/authorized_keys'
-```
-
-When using the helpers, add this host entry to the control-plane account's
-`~/.ssh/config` so they also select the custom key:
-
-```sshconfig
-Host 192.168.50.21
-    User ADMIN_USER
-    IdentityFile ~/.ssh/measurement_plane_ed25519
-```
-
-[Ubuntu SSH reference](https://ubuntu.com/server/docs/service-openssh/).
-
-</details>
-
-<details>
-<summary>Optional: diagnose network or USB access</summary>
-
-These tools are for checks only. `nc` tests access to the NATS port;
-`lsusb` lists attached USB devices. They are not runtime dependencies.
-
-```bash
-sudo apt-get install -y netcat-openbsd usbutils
-nc -vz 192.168.50.10 4222
-lsusb
-```
-
-</details>
+**Only if a firewall blocks SSH:** allow TCP `22` from the control-plane computer.
+The account must have `sudo` access. The GUI installs missing Python/Docker and
+starts the management service; it keeps an existing Docker installation.
 
 #### Windows server
 
-**Required for this management method — Ubuntu/WSL 2.** The supervisor is a Linux
-service; it uses Docker Engine inside that distro. Docker Desktop integration
-alone does not provide its required `docker.service`. A native Windows installer
-is not supplied; a Linux guest with hardware passthrough is another option.
-
-**Only if WSL/Ubuntu is missing**, install it in Administrator PowerShell:
-
-```powershell
-wsl --install -d Ubuntu
-wsl --update
-wsl --list --verbose
-```
-
-`wsl --install` creates Ubuntu, `--update` updates WSL, and `--list` should show
-Ubuntu using version **2**. Complete its account setup and any requested restart.
-**Inside Ubuntu/WSL**,
-install missing runtime packages; Python runs the supervisor:
-
-```bash
-sudo apt-get update
-sudo apt-get install -y python3 ca-certificates
-python3 --version
-```
-
-**Required — Docker Engine in this distro.** Keep a working installation;
-only if missing, follow the [Ubuntu installation](https://docs.docker.com/engine/install/ubuntu/).
-Avoid mixing Docker package sources.
-
-```bash
-docker --version
-ps -p 1 -o comm=
-```
-
-`ps` checks whether the distro uses systemd, which starts the supervisor service.
-**Only if PID 1 is not `systemd`**, add this to `/etc/wsl.conf`, preserving existing settings:
-
-```ini
-[boot]
-systemd=true
-```
-
-Only after changing that file, run `wsl --shutdown` in PowerShell and reopen
-Ubuntu. This stops WSL, so do it between measurements. Start Docker now and at
-future distro starts, then check that it answers:
-
-```bash
-sudo systemctl enable --now docker
-sudo docker version
-```
-
-[WSL systemd reference](https://learn.microsoft.com/en-us/windows/wsl/systemd).
-
-**Required — note the Windows LAN address** for its certificate and GUI entry.
-If unknown, list the addresses in PowerShell:
-
-```powershell
-Get-NetIPAddress -AddressFamily IPv4
-```
-
-**Required for the SSH/SCP installation method — Windows SSH.** This lets the
-control plane copy the node bundle. Skip if SSH already works. In Administrator PowerShell:
+Use Windows 11 or Windows Server with WSL 2 support and hardware virtualization
+enabled. In **PowerShell as Administrator**, enable SSH once:
 
 ```powershell
 Add-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0
 Start-Service sshd
 Set-Service -Name sshd -StartupType Automatic
-```
-
-**Only if firewall access needs configuration**, allow the admin and control plane:
-
-```powershell
 if (-not (Get-NetFirewallRule -Name 'OpenSSH-Server-In-TCP' -ErrorAction SilentlyContinue)) {
     New-NetFirewallRule -Name 'OpenSSH-Server-In-TCP' -DisplayName 'OpenSSH Server' -Enabled True -Direction Inbound -Protocol TCP -Action Allow -LocalPort 22
 }
-Set-NetFirewallRule -Name 'OpenSSH-Server-In-TCP' -Enabled True -RemoteAddress @('192.168.50.30', '192.168.50.10')
 ```
 
-**Recommended — test installation access**, from the control-plane host:
+Use a Windows administrator account and its **password**, rather than a Windows
+Hello PIN. The GUI prepares Ubuntu/WSL, Docker, and automatic startup. If Windows
+requires a restart, it displays **Restart server and continue**; click when ready.
+[Microsoft SSH setup](https://learn.microsoft.com/en-us/windows-server/administration/openssh/openssh_install_firstuse).
 
-```bash
-ssh WINDOWS_USER@192.168.50.22
-```
+**Physical USB instruments on Windows:** the device must also be attached to WSL.
+This hardware step is separate from connecting the server; Windows USB attachment
+is not automated by Connect. Follow [Microsoft's USB guide](https://learn.microsoft.com/en-us/windows/wsl/connect-usb).
+A virtual agent does not need USB attachment.
 
-Use the account password, not the Hello PIN; return to the control-plane terminal afterward.
+### 5.2 Connect from the GUI
 
-<details>
-<summary>Recommended: check the host fingerprint on the first SSH connection</summary>
+1. Open **Infrastructure** in the dev GUI.
+2. Enter the server IP, for example `192.168.50.21`, and click **Connect**.
+3. When asked, enter the SSH username/password and click **Connect** again.
+4. Wait for **connected**. Installation progress and any error appear in the form.
 
-This checks the SSH server's identity, not a measurement-plane configuration.
-On the Windows server's trusted local console, run this in Administrator PowerShell
-and compare it with the SSH prompt. SSH remembers the accepted key:
+Pairing happens automatically. Passwords are not saved. Only SSH (`22`, or your
+custom port under **Advanced**) must be reachable from the control plane; no
+separate management port needs opening. Use the lab network/VPN or HTTPS when
+entering credentials. Internet access is needed on the server to install missing
+packages and pull agent images.
 
-```powershell
-ssh-keygen.exe -lf "$env:ProgramData\ssh\ssh_host_ed25519_key.pub"
-```
+### 5.3 Deploy resource agents
 
-[OpenSSH host-key verification](https://man.openbsd.org/ssh.1#VERIFYING_HOST_KEYS).
+1. Under **Deploy resource agent**, select the connected server and agent type.
+2. Set a unique endpoint, such as `/timetagger/alice`.
+3. Set **NATS broker** to `nats://192.168.50.10:4222` (your control-plane IP).
+4. Choose physical or virtual mode and enter the instrument settings.
+5. Click **Deploy agent**. Use its Start/Stop/Restart/Remove buttons and logs afterward.
 
-</details>
+Stop other software using the same instrument before deploying its agent.
+Create detector nodes in **Topology** and bind them to the advertised
+endpoint/channel when configuring measurements.
 
-<details>
-<summary>Optional: use an SSH key for Windows login</summary>
+### 5.4 Later connections
 
-Use this to log in with a key instead of the server account password. Choose
-the administrator or standard-user file below; Windows OpenSSH checks its
-permissions. `icacls` sets those file permissions.
+Open **Infrastructure** and reuse the saved server. **Connect** checks or repairs
+the connection; healthy servers reconnect without asking for a password. Offline
+servers and their last known agents stay visible. Start an agent if it is stopped.
 
-**On the control-plane host**, create a key if needed, then copy its public
-key. Keep an existing private key unchanged:
+Keep the control plane's data volumes and `secrets/supervisor-pki`: these contain
+the saved registration and automatic pairing. Do not repeat first-time setup
+when restarting the GUI or taking another measurement.
 
-```bash
-ssh-keygen -t ed25519 -f "$HOME/.ssh/measurement_plane_ed25519" -C measurement-plane-admin
-scp "$HOME/.ssh/measurement_plane_ed25519.pub" WINDOWS_USER@192.168.50.22:measurement-plane-admin.pub
-```
-
-**On Windows**, for an administrator account, run elevated PowerShell:
-
-```powershell
-$AuthorizedKeys = "$env:ProgramData\ssh\administrators_authorized_keys"
-Get-Content "$env:USERPROFILE\measurement-plane-admin.pub" | Add-Content -Encoding ascii -Path $AuthorizedKeys
-icacls.exe $AuthorizedKeys /inheritance:r /grant:r '*S-1-5-32-544:F' '*S-1-5-18:F'
-```
-
-For a standard account, run PowerShell as that user instead:
-
-```powershell
-New-Item -ItemType Directory -Force -Path "$env:USERPROFILE\.ssh" | Out-Null
-$AuthorizedKeys = "$env:USERPROFILE\.ssh\authorized_keys"
-Get-Content "$env:USERPROFILE\measurement-plane-admin.pub" | Add-Content -Encoding ascii -Path $AuthorizedKeys
-$UserSid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value
-icacls.exe $AuthorizedKeys /inheritance:r /grant:r "*${UserSid}:F" '*S-1-5-18:F'
-```
-
-For the helpers to select the custom key, add this entry to the control-plane
-account's `~/.ssh/config`:
-
-```sshconfig
-Host 192.168.50.22
-    User WINDOWS_USER
-    IdentityFile ~/.ssh/measurement_plane_ed25519
-```
-
-[Microsoft SSH key reference](https://learn.microsoft.com/en-us/windows-server/administration/openssh/openssh_keymanagement).
-
-</details>
-
-**Required only for physical USB instruments — USB forwarding.** A Swabian tagger
-must be visible inside Ubuntu/WSL before its agent starts. In Administrator PowerShell:
-
-```powershell
-winget install --interactive --exact dorssel.usbipd-win
-usbipd list
-usbipd bind --busid REPLACE_WITH_THE_TIMETAGGER_BUSID
-usbipd attach --wsl --busid REPLACE_WITH_THE_TIMETAGGER_BUSID
-```
-
-Install usbipd once if absent; `list` finds the device, `bind` shares it once,
-and `attach` connects it to WSL. Reattach after unplugging/restarting. Native
-Windows software cannot use the device while attached. Waveplate controllers
-also need their Linux `/dev/...` devices exposed.
-[USB forwarding reference](https://learn.microsoft.com/en-us/windows/wsl/connect-usb).
-
-<details>
-<summary>Optional: verify USB visibility</summary>
-
-Inside Ubuntu/WSL, `lsusb` confirms that the instrument is visible:
-
-```bash
-sudo apt-get install -y usbutils
-lsusb
-```
-
-</details>
-
-### 5.2 Install the remote supervisor
-
-**Required once per new server.** The supervisor receives GUI management requests
-and controls Docker. Its generated certificate identifies the server to the
-control plane; this is separate from an optional SSH login key.
-
-**On the control-plane host**, work in `measurement-plane-deployment` using the
-same `secrets/supervisor-pki` that started the core. Keep CA/client private keys
-there. The sibling repository supplies the installer; clone it once if absent:
-
-```bash
-git clone --branch v0.2.0 --depth 1 https://github.com/measurement-plane/resource-supervisor.git ../resource-supervisor
-```
-
-#### Install on Linux
-
-**On the control-plane host:**
-
-```bash
-./scripts/setup/bootstrap-supervisor-node.sh alice 192.168.50.21 ADMIN_USER@192.168.50.21 9443 22
-```
-
-The helper creates a node identity, copies its bundle over SSH, and installs the
-service with `sudo`. Here `alice` is the node name, `192.168.50.21` is the GUI-facing
-address, `9443` is the supervisor port, and `22` is the SSH port.
-
-#### Install on Windows / Ubuntu-WSL
-
-**On the control-plane host**, generate a certificate for the Windows LAN IP and
-copy the node bundle through Windows SSH:
-
-```bash
-./scripts/setup/create-supervisor-node-bundle.sh bob 192.168.50.22 9443
-scp dist/resource-supervisor-bob.tar.gz WINDOWS_USER@192.168.50.22:resource-supervisor-bob.tar.gz
-```
-
-The bundle contains the service and this node's certificate/key. **Inside
-Ubuntu/WSL on that Windows server**, extract it and install the service; adjust
-the Windows profile path:
-
-```bash
-mkdir -p /tmp/measurement-plane-supervisor-install
-cd /tmp/measurement-plane-supervisor-install
-tar -xzf /mnt/c/Users/WINDOWS_USER/resource-supervisor-bob.tar.gz
-sudo ./install.sh
-```
-
-**Recommended cleanup:** after verification, remove the transferred archive and
-extracted files containing the node private key.
-
-**Only for WSL NAT — port forwarding.** This makes the WSL supervisor reachable
-at the Windows LAN IP and allows the control-plane IP through the firewall.
-In Administrator PowerShell:
-
-```powershell
-$WindowsLanIp = '192.168.50.22'
-$ControlPlaneIp = '192.168.50.10'
-$WslDistro = 'Ubuntu'
-$WslIp = (wsl.exe -d $WslDistro hostname -I).Trim().Split(' ')[0]
-netsh interface portproxy add v4tov4 listenaddress=$WindowsLanIp listenport=9443 connectaddress=$WslIp connectport=9443
-New-NetFirewallRule -Name 'MeasurementPlane-Supervisor' -DisplayName 'Measurement Plane supervisor' -Direction Inbound -Protocol TCP -LocalAddress $WindowsLanIp -LocalPort 9443 -RemoteAddress $ControlPlaneIp -Action Allow
-```
-
-Refresh forwarding if the WSL IP changes; account for port-proxy source translation
-in any Linux firewall. Configure WSL startup and USB reattachment after reboot,
-and validate recovery on your hardware.
-[WSL networking reference](https://learn.microsoft.com/en-us/windows/wsl/networking).
-
-#### Check the service
-
-**Recommended after installation or troubleshooting.** `status` shows whether
-the supervisor is running; `journalctl` shows its recent logs.
-
-**On Linux or inside Ubuntu/WSL:**
-
-```bash
-sudo systemctl status measurement-plane-resource-supervisor --no-pager
-sudo journalctl -u measurement-plane-resource-supervisor -n 30 --no-pager
-```
-
-For installation without SSH, see [resource-server onboarding](RESOURCE_SUPERVISOR_ONBOARDING.md#option-b-bootstrap-without-control-plane-ssh).
-
-### 5.3 Connect the server in the GUI
-
-**Required once:** save the server in this control plane. **Check now** tests
-its existing supervisor/certificate/Docker connection; it does not install software.
-
-1. Open the dev GUI and log in.
-2. Open **Infrastructure → Remote nodes**.
-3. Enter a name, the certified server IP (`192.168.50.21` for Linux or
-   `192.168.50.22` for Windows), and port `9443`.
-4. Click **Add remote node**, then **Check now**.
-5. Wait for **connected**. If unreachable, check the displayed error, routing,
-   firewall, certificate address, and supervisor service.
-
-The server remains listed when offline. SSH is used for installation;
-normal GUI control uses the supervisor connection authenticated by certificates.
-
-### 5.4 Deploy resource agents from the GUI
-
-**Required for each new agent.** This creates the container on the selected
-hardware server. Existing agents do not need redeploying after a GUI restart.
-
-1. Under **Deploy resource agent**, select the connected server.
-2. Select **Detection agent** or **Polarization controller agent**.
-3. Set a unique endpoint, such as `/timetagger/alice` or `/timetagger/bob`.
-4. Set **NATS broker** to `nats://192.168.50.10:4222`.
-5. Choose **Physical hardware** and enter the real serial/PPS/photon channels
-   for a time tagger, or the controller device addresses for waveplates.
-6. Click **Deploy agent** and wait for **ready**. Use **Live logs** if it fails.
-
-The supervisor starts the container on that server. Its card provides
-Start/Stop/Restart/Remove and logs. Stop any manually launched agent using the same
-instrument before deploying its managed replacement.
-
-Once ready, create detector nodes in **Topology** and bind them to the advertised
-time-tagger endpoint/channel. A registered server alone is not a detector node.
-
-### 5.5 Later connections
-
-1. Keep the hardware server, Docker, and installed supervisor running.
-2. Open **Infrastructure**, select the saved server, and use **Check now** if needed.
-3. Use the existing agent's **Start** button if it is stopped; running agents need no action.
-
-Do not repeat server preparation, bootstrap, or **Add remote node** for ordinary
-reconnections. After a Windows reboot, start Ubuntu/WSL and restore USB attachment
-or port forwarding if needed. This does not require a new enrollment.
-If a server is rebuilt or its address/certificate changes, update the affected
-installation or identity; see [onboarding maintenance](RESOURCE_SUPERVISOR_ONBOARDING.md).
+The [manual supervisor guide](RESOURCE_SUPERVISOR_ONBOARDING.md) is an optional
+terminal alternative for administrators; the GUI workflow does not require it.
 
 ## 6. Deploy agents from inside a server
 
@@ -706,9 +336,9 @@ Docker daemon before redeploying.
 
 | Problem | Check |
 | --- | --- |
-| SSH fails | IP, port 22, ssh/sshd service, account, key permissions, firewall |
+| SSH fails | Server IP, SSH port, ssh/sshd service, username/account password, firewall |
 | Docker unavailable | Engine running, context, account permissions |
 | Agent missing | Broker IP, port 4222, connection logs |
-| Remote management unavailable | Supervisor service, certificate address, port 9443 |
+| Remote management unavailable | Click Connect; check SSH forwarding and the displayed setup error |
 | USB unavailable | Attachment, device visibility, competing application |
 | PPS/peak failure | Clocks, PPS wiring/labels, data gaps, overflow logs |

@@ -1,5 +1,10 @@
 # Onboarding a new resource server with mTLS
 
+For normal dev GUI use, follow [Connect from the GUI](REAL_DEPLOYMENT.md#5-bring-up-the-infrastructure-from-the-gui).
+It installs the service and pairs automatically. The steps below are an optional
+manual installation path; do not run them before the GUI Connect workflow.
+
+
 Start with [Bring up the infrastructure from the GUI](REAL_DEPLOYMENT.md#5-bring-up-the-infrastructure-from-the-gui):
 prepare the server, install its supervisor, connect it in Infrastructure, then deploy agents.
 Server preparation: [Linux](REAL_DEPLOYMENT.md#linux-server) · [Windows/WSL](REAL_DEPLOYMENT.md#windows-server).

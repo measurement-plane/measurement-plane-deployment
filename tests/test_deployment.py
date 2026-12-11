@@ -44,7 +44,7 @@ class ComposeTests(unittest.TestCase):
             self.assertEqual(self.configs[mode, False]['services']['measurement-plane-gui']['image'],
                              'ghcr.io/measurement-plane/gui:latest')
 
-    def test_dev_changes_only_image_tags(self):
+    def test_dev_images_and_automatic_pairing_configuration(self):
         expected = {'measurement-plane-gui', 'measurement-api', 'topology-service',
                     'coincidences-analyzer', 'polarization-analyzer', 'entanglement-distribution'}
         for mode in ('core', 'virtual'):
@@ -59,6 +59,13 @@ class ComposeTests(unittest.TestCase):
                     self.assertEqual(other['image'], service['image'].removesuffix(':latest') + ':dev')
                     other['image'] = service['image']
             self.assertEqual(changed, expected)
+            dev_volumes = dev['services']['topology-service']['volumes']
+            signer = next(mount for mount in dev_volumes if mount['target'] == '/run/secrets/supervisor-ca.key')
+            self.assertTrue(signer['read_only'])
+            dev_volumes.remove(signer)
+            for name, service in dev['services'].items():
+                self.assertFalse(any(mount.get('target') == '/run/secrets/supervisor-ca.key'
+                                     for mount in service.get('volumes', [])))
             self.assertEqual(base, dev)
 
     def test_analyzer_dev_tag_keeps_legacy_gui_and_other_services(self):
