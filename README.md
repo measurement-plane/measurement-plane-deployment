@@ -12,8 +12,8 @@ and OpenSSL; Internet access is needed to pull images.
 ## Real deployment
 
 For a new installation, follow the [complete real-deployment guide](docs/REAL_DEPLOYMENT.md)
-first. It covers the core, SSH/key setup, Docker, hardware agents, and optional
-dev-GUI enrollment, with separate Linux and Windows instructions.
+first. It covers the control plane, Linux/Windows server preparation, GUI
+enrollment, and agent deployment. Terminal installation comes afterward.
 
 Run these commands from this repository on the control-plane machine. On the
 first installation, copy the configuration and edit it for your lab:
@@ -41,8 +41,10 @@ with Ctrl+C keeps the deployed services running. The scripts never overwrite
 The core includes NATS, GUI, measurement API, topology service, experiment
 orchestrator, coincidences analyzer, polarization analyzer, TWTT capability,
 entanglement distribution, and APC service. **The polarization analyzer is
-already included.** Physical time taggers and polarization controllers run on
-their resource hosts; use the optional installers below.
+already included.** For physical time taggers and polarization controllers,
+follow [Bring up the infrastructure from the GUI](docs/REAL_DEPLOYMENT.md#5-bring-up-the-infrastructure-from-the-gui):
+prepare each server, install its supervisor, add it in Infrastructure, then deploy
+its agents. Use `--dev` for this GUI workflow.
 
 Keep `BROKER_URL=nats://nats:4222` for the included broker. Resource agents outside
 this Compose network must connect to `nats://CONTROL_PLANE_IP:4222`. For remote
@@ -197,8 +199,9 @@ mode.
 
 ## Optional hardware-agent installers
 
-Hardware-server setup: [Linux](docs/REAL_DEPLOYMENT.md#4-linux-server) ·
-[Windows](docs/REAL_DEPLOYMENT.md#5-windows-server).
+For terminal installation, follow [Deploy agents from inside a server](docs/REAL_DEPLOYMENT.md#6-deploy-agents-from-inside-a-server).
+Server preparation: [Linux](docs/REAL_DEPLOYMENT.md#linux-server) ·
+[Windows](docs/REAL_DEPLOYMENT.md#windows-server).
 
 Run these **on the machine connected to the hardware**. Copy templates only on
 first installation; keep existing env files on updates. Set the endpoint, NATS
@@ -229,10 +232,9 @@ space-separated Docker flags with quoted paths; it does not execute shell code.
 On Docker Desktop, `host.docker.internal` reaches services on the host. On a
 remote resource server, use the actual control-plane IP instead.
 
-The development GUI can alternatively manage detection and polarization-controller
-agents through an enrolled resource supervisor. The one-time tools live in
-`scripts/setup/`; follow [resource-server onboarding](docs/RESOURCE_SUPERVISOR_ONBOARDING.md).
-Use the agent scripts when GUI management is unnecessary.
+For GUI management, follow [infrastructure setup](docs/REAL_DEPLOYMENT.md#5-bring-up-the-infrastructure-from-the-gui)
+first. The one-time tools are in `scripts/setup/`; [resource-server onboarding](docs/RESOURCE_SUPERVISOR_ONBOARDING.md)
+provides additional installation details.
 The separate [Lima lab](../vm-lab/README.md) remains available for testing remote hosts.
 
 ## Compose files and configuration
