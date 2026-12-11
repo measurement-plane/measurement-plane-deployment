@@ -1,14 +1,16 @@
 # Real deployment
 
-Run the core on the control-plane computer and agents on their hardware computers.
+Follow sections 1–5 to deploy the measurement plane, connect hardware servers,
+and deploy their resource agents from the GUI. Section 6 is the terminal alternative.
 
 - [1. Choose the deployment path](#1-choose-the-deployment-path)
-- [2. Network](#2-network)
-- [3. Control plane](#3-control-plane)
-- [4. Linux server](#4-linux-server)
-- [5. Windows server](#5-windows-server)
-- [6. Verify the measurement](#6-verify-the-measurement)
-- [7. Updates](#7-updates)
+- [2. Requirements](#2-requirements)
+- [3. Network](#3-network)
+- [4. Measurement plane / control plane](#4-measurement-plane--control-plane)
+- [5. Bring up the infrastructure from the GUI](#5-bring-up-the-infrastructure-from-the-gui)
+- [6. Deploy agents from inside a server](#6-deploy-agents-from-inside-a-server)
+- [7. Verify the measurement](#7-verify-the-measurement)
+- [8. Updates](#8-updates)
 
 ## 1. Choose the deployment path
 
@@ -24,7 +26,16 @@ Dev version:
 ./scripts/deploy-core.sh --dev
 ```
 
-## 2. Network
+## 2. Requirements
+
+- Control plane: Git, Docker with Compose v2, OpenSSL, Python 3, and an SSH client.
+- Hardware server: Linux/systemd with Python 3.10+, or Ubuntu/WSL on Windows.
+- Physical Swabian/Kinesis drivers: Intel/AMD (`linux/amd64`); ARM images use virtual drivers.
+
+Install Docker for the [control-plane OS](https://docs.docker.com/engine/install/).
+All deployment images are public; no registry login is needed.
+
+## 3. Network
 
 Replace these example addresses with your own:
 
@@ -48,10 +59,9 @@ Replace these example addresses with your own:
 Use stable IPs and the lab network/VPN. Default GUI/NATS access is not protected
 for public Internet use. [Docker-published ports can bypass UFW](https://docs.docker.com/engine/install/ubuntu/).
 
-## 3. Control plane
+## 4. Measurement plane / control plane
 
-**On the control-plane computer, in Bash:** install Git, Docker with Compose v2,
-OpenSSL, and Python 3. On Windows use Git Bash and Linux containers.
+**On the control-plane computer, in Bash** (Git Bash on Windows):
 
 ```bash
 git clone -c core.autocrlf=false https://github.com/measurement-plane/measurement-plane-deployment.git
@@ -93,30 +103,36 @@ Use `--dev` on later commands too if selected:
 ./scripts/deploy-core.sh logs
 ```
 
-## 4. Linux server
+## 5. Bring up the infrastructure from the GUI
 
-For dev-GUI management, skip the manual agent launch and use the supervisor
-option below after SSH/Docker setup.
+The Infrastructure workspace requires `--dev`. Complete these steps before
+starting agents. A remote server must be powered on and reachable.
 
-### SSH
+### 5.1 Prepare the hardware server
 
-**On the hardware server, in Bash** (Ubuntu/Debian):
+#### Linux server
+
+**On a fresh Ubuntu 22.04+ / Debian 12+ server**, with a sudo-capable account:
 
 ```bash
 sudo apt-get update
-sudo apt-get install -y openssh-server git openssl python3 netcat-openbsd usbutils
-sudo systemctl enable --now ssh
-sudo systemctl status ssh --no-pager
+sudo apt-get install -y openssh-server git openssl python3 docker.io ca-certificates netcat-openbsd usbutils
+sudo systemctl enable --now ssh docker
+sudo usermod -aG docker "$USER"
 ip -br address
 ```
 
-If UFW is active, allow your admin workstation:
+For an existing server, keep its working Docker installation. Log out and back
+in after changing Docker-group membership; this grants administrative access.
+If UFW is active, allow the admin workstation and control plane:
 
 ```bash
 sudo ufw allow from 192.168.50.30 to any port 22 proto tcp
+sudo ufw allow from 192.168.50.10 to any port 22 proto tcp
+sudo ufw allow from 192.168.50.10 to any port 9443 proto tcp
 ```
 
-**From your Mac/Linux workstation:**
+**From the control-plane host:**
 
 ```bash
 ssh ADMIN_USER@192.168.50.21
@@ -128,9 +144,13 @@ Verify the host fingerprint against the server console:
 sudo ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub
 ```
 
-### Optional SSH key
+Return to the control-plane terminal after checking SSH. Passwords work for
+bootstrap; SSH-key setup is optional:
 
-**On your workstation**, create a key if needed; keep an existing key unchanged:
+<details>
+<summary>Configure an SSH key for Linux</summary>
+
+**On the control-plane host**, create a key if needed; keep an existing key unchanged:
 
 ```bash
 ssh-keygen -t ed25519 -f "$HOME/.ssh/measurement_plane_ed25519" -C measurement-plane-admin
@@ -146,45 +166,256 @@ cat "$HOME/.ssh/measurement_plane_ed25519.pub" | ssh ADMIN_USER@192.168.50.21 'u
 
 [Ubuntu SSH reference](https://ubuntu.com/server/docs/service-openssh/).
 
-### Docker
+</details>
 
-**On a fresh Ubuntu server:**
-
-```bash
-sudo apt-get update
-sudo apt-get install -y ca-certificates curl
-sudo install -m 0755 -d /etc/apt/keyrings
-sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
-sudo chmod a+r /etc/apt/keyrings/docker.asc
-sudo tee /etc/apt/sources.list.d/docker.sources >/dev/null <<EOF
-Types: deb
-URIs: https://download.docker.com/linux/ubuntu
-Suites: $(. /etc/os-release && echo "${UBUNTU_CODENAME:-$VERSION_CODENAME}")
-Components: stable
-Architectures: $(dpkg --print-architecture)
-Signed-By: /etc/apt/keyrings/docker.asc
-EOF
-sudo apt-get update
-sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
-sudo systemctl enable --now docker
-sudo usermod -aG docker "$USER"
-```
-
-Log out and back in. Docker-group membership grants administrative access.
-For [Debian](https://docs.docker.com/engine/install/debian/) or an existing
-[Ubuntu installation](https://docs.docker.com/engine/install/ubuntu/), use Docker's matching instructions.
+**On the Linux server**, verify Docker, broker access, and USB visibility:
 
 ```bash
 docker version
-docker compose version
 nc -vz 192.168.50.10 4222
+lsusb
 ```
 
-Physical Swabian/Kinesis images require `linux/amd64`. ARM images use virtual drivers.
+#### Windows server
 
-### Start the detection agent
+The supervisor runs in **Ubuntu/WSL with its own Docker Engine**. Docker Desktop
+integration alone does not provide the required `docker.service`. A native Windows
+supervisor installer is not supplied; a Linux guest with hardware passthrough
+is another option for Windows Server editions.
 
-**On the Linux hardware server, in Bash:**
+**On Windows, in Administrator PowerShell:**
+
+```powershell
+Add-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0
+Start-Service sshd
+Set-Service -Name sshd -StartupType Automatic
+if (-not (Get-NetFirewallRule -Name 'OpenSSH-Server-In-TCP' -ErrorAction SilentlyContinue)) {
+    New-NetFirewallRule -Name 'OpenSSH-Server-In-TCP' -DisplayName 'OpenSSH Server' -Enabled True -Direction Inbound -Protocol TCP -Action Allow -LocalPort 22
+}
+Set-NetFirewallRule -Name 'OpenSSH-Server-In-TCP' -Enabled True -RemoteAddress @('192.168.50.30', '192.168.50.10')
+Get-Service sshd
+Get-NetIPAddress -AddressFamily IPv4
+```
+
+**From the control-plane host:**
+
+```bash
+ssh WINDOWS_USER@192.168.50.22
+```
+
+Use the account password, not the Hello PIN. Verify the host fingerprint from Windows:
+
+```powershell
+ssh-keygen.exe -lf "$env:ProgramData\ssh\ssh_host_ed25519_key.pub"
+```
+
+Return to the control-plane terminal after checking SSH.
+[Microsoft SSH setup](https://learn.microsoft.com/en-us/windows-server/administration/openssh/openssh_install_firstuse).
+
+<details>
+<summary>Configure an SSH key for Windows (optional)</summary>
+
+**On the control-plane host**, create a key if needed, then copy its public
+key. Keep an existing private key unchanged:
+
+```bash
+ssh-keygen -t ed25519 -f "$HOME/.ssh/measurement_plane_ed25519" -C measurement-plane-admin
+scp "$HOME/.ssh/measurement_plane_ed25519.pub" WINDOWS_USER@192.168.50.22:measurement-plane-admin.pub
+```
+
+**On Windows**, for an administrator account, run elevated PowerShell:
+
+```powershell
+$AuthorizedKeys = "$env:ProgramData\ssh\administrators_authorized_keys"
+Get-Content "$env:USERPROFILE\measurement-plane-admin.pub" | Add-Content -Encoding ascii -Path $AuthorizedKeys
+icacls.exe $AuthorizedKeys /inheritance:r /grant:r '*S-1-5-32-544:F' '*S-1-5-18:F'
+```
+
+For a standard account, run PowerShell as that user instead:
+
+```powershell
+New-Item -ItemType Directory -Force -Path "$env:USERPROFILE\.ssh" | Out-Null
+$AuthorizedKeys = "$env:USERPROFILE\.ssh\authorized_keys"
+Get-Content "$env:USERPROFILE\measurement-plane-admin.pub" | Add-Content -Encoding ascii -Path $AuthorizedKeys
+$UserSid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+icacls.exe $AuthorizedKeys /inheritance:r /grant:r "*${UserSid}:F" '*S-1-5-18:F'
+```
+
+[Microsoft SSH key reference](https://learn.microsoft.com/en-us/windows-server/administration/openssh/openssh_keymanagement).
+
+</details>
+
+**In Administrator PowerShell**, prepare Ubuntu/WSL:
+
+```powershell
+wsl --install -d Ubuntu
+wsl --update
+wsl --list --verbose
+```
+
+Complete Ubuntu's account setup and any requested restart. **Inside Ubuntu/WSL**:
+
+```bash
+sudo apt-get update
+sudo apt-get install -y git openssl python3 docker.io ca-certificates netcat-openbsd usbutils
+python3 --version
+ps -p 1 -o comm=
+```
+
+PID 1 must be `systemd`. If needed, add the following to `/etc/wsl.conf`, preserving
+existing settings:
+
+```ini
+[boot]
+systemd=true
+```
+
+Apply that change with `wsl --shutdown` in PowerShell, then reopen Ubuntu.
+[WSL systemd reference](https://learn.microsoft.com/en-us/windows/wsl/systemd).
+**Inside Ubuntu/WSL**, start and check Docker:
+
+```bash
+sudo systemctl enable --now docker
+sudo docker version
+```
+
+For a Swabian Time Tagger, **in Administrator PowerShell**:
+
+```powershell
+winget install --interactive --exact dorssel.usbipd-win
+usbipd list
+usbipd bind --busid REPLACE_WITH_THE_TIMETAGGER_BUSID
+usbipd attach --wsl --busid REPLACE_WITH_THE_TIMETAGGER_BUSID
+```
+
+Keep Ubuntu/WSL running. Reattach USB after unplugging/restarting; native Windows
+software cannot use the device while attached. Verify `lsusb` inside Ubuntu/WSL.
+Waveplate controllers also need their Linux `/dev/...` devices exposed.
+[USB forwarding reference](https://learn.microsoft.com/en-us/windows/wsl/connect-usb).
+
+### 5.2 Install the remote supervisor
+
+**On the control-plane host**, work in `measurement-plane-deployment` using the
+same `secrets/supervisor-pki` that started the core. Keep CA/client private keys
+there. Clone the sibling repository once, if absent:
+
+```bash
+git clone --branch v0.2.0 --depth 1 https://github.com/measurement-plane/resource-supervisor.git ../resource-supervisor
+```
+
+#### Install on Linux
+
+**On the control-plane host:**
+
+```bash
+./scripts/setup/bootstrap-supervisor-node.sh alice 192.168.50.21 ADMIN_USER@192.168.50.21 9443 22
+```
+
+This copies the node bundle over SSH and runs its installer with `sudo`.
+
+#### Install on Windows / Ubuntu-WSL
+
+**On the control-plane host**, generate a certificate for the Windows LAN IP and
+copy the node bundle through Windows SSH:
+
+```bash
+./scripts/setup/create-supervisor-node-bundle.sh bob 192.168.50.22 9443
+scp dist/resource-supervisor-bob.tar.gz WINDOWS_USER@192.168.50.22:resource-supervisor-bob.tar.gz
+```
+
+**Inside Ubuntu/WSL on that Windows server**, adjust the Windows profile path:
+
+```bash
+mkdir -p /tmp/measurement-plane-supervisor-install
+cd /tmp/measurement-plane-supervisor-install
+tar -xzf /mnt/c/Users/WINDOWS_USER/resource-supervisor-bob.tar.gz
+sudo ./install.sh
+```
+
+After verification, remove the transferred archive and extracted files containing
+the node private key. For WSL NAT, **in Administrator PowerShell**:
+
+```powershell
+$WindowsLanIp = '192.168.50.22'
+$ControlPlaneIp = '192.168.50.10'
+$WslDistro = 'Ubuntu'
+$WslIp = (wsl.exe -d $WslDistro hostname -I).Trim().Split(' ')[0]
+netsh interface portproxy add v4tov4 listenaddress=$WindowsLanIp listenport=9443 connectaddress=$WslIp connectport=9443
+New-NetFirewallRule -Name 'MeasurementPlane-Supervisor' -DisplayName 'Measurement Plane supervisor' -Direction Inbound -Protocol TCP -LocalAddress $WindowsLanIp -LocalPort 9443 -RemoteAddress $ControlPlaneIp -Action Allow
+```
+
+Refresh forwarding if the WSL IP changes; account for port-proxy source translation
+in any Linux firewall. Configure WSL startup and USB reattachment after reboot,
+and validate recovery on your hardware.
+[WSL networking reference](https://learn.microsoft.com/en-us/windows/wsl/networking).
+
+#### Check the service
+
+**On Linux or inside Ubuntu/WSL:**
+
+```bash
+sudo systemctl status measurement-plane-resource-supervisor --no-pager
+sudo journalctl -u measurement-plane-resource-supervisor -n 30 --no-pager
+```
+
+For installation without SSH, see [resource-server onboarding](RESOURCE_SUPERVISOR_ONBOARDING.md#option-b-bootstrap-without-control-plane-ssh).
+
+### 5.3 Connect the server in the GUI
+
+1. Open the dev GUI and log in.
+2. Open **Infrastructure → Remote nodes**.
+3. Enter a name, the certified server IP (`192.168.50.21` for Linux or
+   `192.168.50.22` for Windows), and port `9443`.
+4. Click **Add remote node**, then **Check now**.
+5. Wait for **connected**. If unreachable, check the displayed error, routing,
+   firewall, certificate address, and supervisor service.
+
+The server remains listed when offline. SSH is used for installation;
+normal GUI control uses the supervisor's mTLS connection.
+
+### 5.4 Deploy resource agents from the GUI
+
+1. Under **Deploy resource agent**, select the connected server.
+2. Select **Detection agent** or **Polarization controller agent**.
+3. Set a unique endpoint, such as `/timetagger/alice` or `/timetagger/bob`.
+4. Set **NATS broker** to `nats://192.168.50.10:4222`.
+5. Choose **Physical hardware** and enter the real serial/PPS/photon channels
+   for a time tagger, or the controller device addresses for waveplates.
+6. Click **Deploy agent** and wait for **ready**. Use **Live logs** if it fails.
+
+The supervisor starts the container on that server. Its card provides
+Start/Stop/Restart/Remove and logs. Stop any manually launched agent using the same
+instrument before deploying its managed replacement.
+
+Once ready, create detector nodes in **Topology** and bind them to the advertised
+time-tagger endpoint/channel. A registered server alone is not a detector node.
+
+## 6. Deploy agents from inside a server
+
+Use this alternative when working locally or over SSH on the hardware server.
+These agents advertise on NATS but are not automatically managed by the GUI.
+
+### 6.1 Choose the terminal
+
+- **Linux:** Bash with Docker Engine running.
+- **Windows with Ubuntu/WSL:** Bash inside the prepared distro. Add your user
+  with `sudo usermod -aG docker "$USER"`, then reopen the session before running
+  the scripts without `sudo`.
+- **Windows with Docker Desktop:** install [Git for Windows](https://gitforwindows.org/)
+  and [Docker Desktop](https://docs.docker.com/desktop/setup/install/windows-install/).
+  Use the WSL 2 backend, Linux containers, and Git Bash. Prepare USB forwarding
+  as in [Windows server setup](#windows-server). Docker Desktop is not supported
+  on Windows Server editions.
+
+From PowerShell, enter Git Bash with:
+
+```powershell
+& 'C:\Program Files\Git\bin\bash.exe' --login -i
+```
+
+### 6.2 Detection agent
+
+**Inside the hardware server**, in the terminal selected above:
 
 ```bash
 git clone -c core.autocrlf=false https://github.com/measurement-plane/measurement-plane-deployment.git
@@ -229,9 +460,9 @@ separate env file with its own name, endpoint, and serial:
 ENV_FILE=/absolute/path/to/bob.env ./scripts/agents/deploy-detection-agent.sh
 ```
 
-### Optional: polarization controller
+### 6.3 Polarization controller
 
-**On the Linux hardware server**, copy once, edit, and deploy:
+**Inside the hardware server**, copy once, edit, and deploy:
 
 ```bash
 cp env/agents/polarization-controller.env.example env/polarization-controller.env
@@ -242,294 +473,21 @@ cp env/agents/polarization-controller.env.example env/polarization-controller.en
 Use the actual `/dev/...` paths for the two controllers.
 See [other hardware installers](../README.md#optional-hardware-agent-installers).
 
-### Optional: manage this Linux server from the dev GUI
+For another host, choose its own endpoint, container name, and device serial.
+On Windows, a custom env path can be `/c/Users/WINDOWS_USER/bob.env` in Git Bash
+or `/mnt/c/Users/WINDOWS_USER/bob.env` inside Ubuntu/WSL.
 
-Use this instead of starting agents with the scripts above. The supervisor needs
-systemd and Python 3.10+ (e.g. Ubuntu 22.04+ or Debian 12+).
+## 7. Verify the measurement
 
-**On the control-plane host**, use the deployment checkout and existing
-`secrets/supervisor-pki` that started the core. Clone the sibling repo if absent:
-
-```bash
-git clone --branch v0.2.0 --depth 1 https://github.com/measurement-plane/resource-supervisor.git ../resource-supervisor
-```
-
-Allow the control-plane IP **on the Linux hardware server**, if UFW is active:
+Configure both server clocks to the same NTP source and connect the actual WR/PPS
+inputs. **On Linux**, or where the time service is installed:
 
 ```bash
-sudo ufw allow from 192.168.50.10 to any port 22 proto tcp
-sudo ufw allow from 192.168.50.10 to any port 9443 proto tcp
-```
-
-**From the control plane**, verify SSH access, then install:
-
-```bash
-ssh ADMIN_USER@192.168.50.21
-```
-
-Exit that SSH session, then run on the control plane:
-
-```bash
-./scripts/setup/bootstrap-supervisor-node.sh alice 192.168.50.21 ADMIN_USER@192.168.50.21 9443 22
-```
-
-**On the hardware server:**
-
-```bash
-sudo systemctl status measurement-plane-resource-supervisor --no-pager
-```
-
-In **Infrastructure → Remote nodes**, add the certified IP and port `9443`, then
-**Check now**. Only supervisor-managed containers have lifecycle controls;
-stop a manually installed agent before deploying its managed replacement.
-Keep CA/client private keys on the control plane. For installation without SSH,
-see [resource-server onboarding](RESOURCE_SUPERVISOR_ONBOARDING.md).
-
-### Verify the Linux server
-
-```bash
-nc -vz 192.168.50.10 4222
-docker ps -a
-lsusb
 timedatectl status
 ```
 
 Check `chronyc tracking` / `chronyc sources -v`, or `timedatectl timesync-status`,
-according to the NTP service installed.
-
-## 5. Windows server
-
-Terminal labels below distinguish PowerShell, Git Bash, and Ubuntu/WSL.
-For dev-GUI management, use the WSL supervisor option instead of the manual launch.
-
-### SSH
-
-**On Windows, in Administrator PowerShell:**
-
-```powershell
-Add-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0
-Start-Service sshd
-Set-Service -Name sshd -StartupType Automatic
-if (-not (Get-NetFirewallRule -Name 'OpenSSH-Server-In-TCP' -ErrorAction SilentlyContinue)) {
-    New-NetFirewallRule -Name 'OpenSSH-Server-In-TCP' -DisplayName 'OpenSSH Server' -Enabled True -Direction Inbound -Protocol TCP -Action Allow -LocalPort 22
-}
-Set-NetFirewallRule -Name 'OpenSSH-Server-In-TCP' -Enabled True -RemoteAddress '192.168.50.30'
-Get-Service sshd
-Get-NetIPAddress -AddressFamily IPv4
-```
-
-**From your workstation:**
-
-```bash
-ssh WINDOWS_USER@192.168.50.22
-```
-
-Use the account password, not the Hello PIN. Verify the host fingerprint from Windows:
-
-```powershell
-ssh-keygen.exe -lf "$env:ProgramData\ssh\ssh_host_ed25519_key.pub"
-```
-
-[Microsoft SSH setup](https://learn.microsoft.com/en-us/windows-server/administration/openssh/openssh_install_firstuse).
-
-### Optional SSH key
-
-**On your Mac/Linux workstation**, create a key if needed, then copy its public
-key. Keep an existing private key unchanged:
-
-```bash
-ssh-keygen -t ed25519 -f "$HOME/.ssh/measurement_plane_ed25519" -C measurement-plane-admin
-scp "$HOME/.ssh/measurement_plane_ed25519.pub" WINDOWS_USER@192.168.50.22:measurement-plane-admin.pub
-```
-
-**On Windows**, for an administrator account, run elevated PowerShell:
-
-```powershell
-$AuthorizedKeys = "$env:ProgramData\ssh\administrators_authorized_keys"
-Get-Content "$env:USERPROFILE\measurement-plane-admin.pub" | Add-Content -Encoding ascii -Path $AuthorizedKeys
-icacls.exe $AuthorizedKeys /inheritance:r /grant:r '*S-1-5-32-544:F' '*S-1-5-18:F'
-```
-
-For a standard account, run PowerShell as that user instead:
-
-```powershell
-New-Item -ItemType Directory -Force -Path "$env:USERPROFILE\.ssh" | Out-Null
-$AuthorizedKeys = "$env:USERPROFILE\.ssh\authorized_keys"
-Get-Content "$env:USERPROFILE\measurement-plane-admin.pub" | Add-Content -Encoding ascii -Path $AuthorizedKeys
-$UserSid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value
-icacls.exe $AuthorizedKeys /inheritance:r /grant:r "*${UserSid}:F" '*S-1-5-18:F'
-```
-
-[Microsoft SSH key reference](https://learn.microsoft.com/en-us/windows-server/administration/openssh/openssh_keymanagement).
-
-### WSL and USB
-
-**Windows Server editions:** use a Linux host/guest with hardware passthrough.
-Docker Desktop and a native Windows supervisor installer are not supported.
-
-**In Administrator PowerShell:**
-
-```powershell
-wsl --install
-wsl --update
-wsl --list --verbose
-winget install --interactive --exact dorssel.usbipd-win
-usbipd list
-usbipd bind --busid REPLACE_WITH_THE_TIMETAGGER_BUSID
-```
-
-Complete WSL setup/restart if requested. Keep a WSL terminal open, then attach
-from PowerShell:
-
-```powershell
-usbipd attach --wsl --busid REPLACE_WITH_THE_TIMETAGGER_BUSID
-```
-
-Reattach after unplugging/restarting. The device is unavailable to native Windows
-software while attached. [USB forwarding reference](https://learn.microsoft.com/en-us/windows/wsl/connect-usb).
-
-### Start the detection agent
-
-On supported Windows desktop editions, install [Git for Windows](https://gitforwindows.org/)
-and [Docker Desktop](https://docs.docker.com/desktop/setup/install/windows-install/)
-with the WSL 2 backend and Linux containers. Docker Desktop must be running.
-
-To enter Git Bash from a PowerShell session:
-
-```powershell
-& 'C:\Program Files\Git\bin\bash.exe' --login -i
-```
-
-**In Git Bash**, verify Docker:
-
-```bash
-docker version
-docker info --format '{{.OSType}}/{{.Architecture}}'
-usbipd.exe list
-```
-
-Physical drivers require a `linux/amd64` engine. Set `TIMETAGGER_USB_HARDWARE_ID`
-to the device VID:PID if it differs from the template's `151f:0023`.
-
-**On the Windows hardware server, in Git Bash:**
-
-```bash
-git clone -c core.autocrlf=false https://github.com/measurement-plane/measurement-plane-deployment.git
-cd measurement-plane-deployment
-```
-
-For an existing checkout, use `git pull`. **First installation only:**
-
-```bash
-cp env/agents/detection-agent.env.example env/detection-agent.env
-```
-
-Edit `env/detection-agent.env` for that device:
-
-```ini
-CONTAINER_NAME=detection_agent_bob
-IMAGE_NAME=ghcr.io/measurement-plane/detection-agent:latest
-BROKER_URL=nats://192.168.50.10:4222
-ENDPOINT=/timetagger/bob
-TT_TYPE=swabian
-TT_SERIAL=REPLACE_WITH_THE_PHYSICAL_SERIAL
-PPS_CHANNEL=8
-TT_CHANNELS=1|2|3|4|8
-TT_EVENT_DIVIDERS=1=1,2=1,3=1,4=1
-```
-
-Use unique container names/endpoints and the actual serial, channels, trigger
-levels, and dividers. This example uses divider 1; the template uses 10 on
-channels 1–4. Keep channel separators `|` literally; do not `source` the file.
-The broker must be the control-plane IP. Close other software using the device.
-
-```bash
-./scripts/agents/deploy-detection-agent.sh
-./scripts/agents/deploy-detection-agent.sh status
-./scripts/agents/deploy-detection-agent.sh logs
-```
-
-Ctrl+C exits log viewing; the container keeps running. For another tagger, use a
-separate env file with its own name, endpoint, and serial:
-
-```bash
-ENV_FILE=/c/Users/WINDOWS_USER/another-tagger.env ./scripts/agents/deploy-detection-agent.sh
-```
-
-### Optional: polarization controller
-
-First expose both controllers as Linux `/dev/...` devices in the Docker engine;
-Windows COM names cannot be used directly. Then, **in Git Bash**, copy once, edit,
-and deploy:
-
-```bash
-cp env/agents/polarization-controller.env.example env/polarization-controller.env
-# Edit BROKER_URL, ENDPOINT, HWP_ADDR, QWP_ADDR, and DRIVER_TYPE.
-./scripts/agents/deploy-polarization-controller.sh
-```
-
-The time-tagger USB helper does not configure waveplate USB/serial passthrough.
-See [other hardware installers](../README.md#optional-hardware-agent-installers).
-
-### Windows host with a WSL Linux supervisor
-
-For dev-GUI management, use this alternative to the script/Docker Desktop path.
-Install [Docker Engine inside Ubuntu/WSL](https://docs.docker.com/engine/install/ubuntu/)
-and [enable systemd](https://learn.microsoft.com/en-us/windows/wsl/systemd).
-Use Python 3.10+ and one Docker daemon; Desktop integration alone does not supply
-`docker.service`. Stop any script-installed agent using the same instrument.
-
-**Inside Ubuntu/WSL**, verify:
-
-```bash
-ps -p 1 -o comm=
-sudo systemctl status docker --no-pager
-```
-
-PID 1 must be `systemd`. **On the control-plane host**, use its existing deployment
-checkout and `secrets/supervisor-pki`. Clone the sibling repo if absent:
-
-```bash
-git clone --branch v0.2.0 --depth 1 https://github.com/measurement-plane/resource-supervisor.git ../resource-supervisor
-```
-
-Create the Windows node bundle:
-
-```bash
-./scripts/setup/create-supervisor-node-bundle.sh bob 192.168.50.22 9443
-```
-
-Securely transfer that node bundle to Windows. **Inside Ubuntu/WSL:**
-
-```bash
-mkdir -p /tmp/measurement-plane-supervisor-install
-cd /tmp/measurement-plane-supervisor-install
-tar -xzf /mnt/c/Users/WINDOWS_USER/resource-supervisor-bob.tar.gz
-sudo ./install.sh
-```
-
-Remove the transferred archive/extracted files after verification; they contain
-the node private key. For WSL NAT, **in Administrator PowerShell**:
-
-```powershell
-$WindowsLanIp = '192.168.50.22'
-$ControlPlaneIp = '192.168.50.10'
-$WslDistro = 'Ubuntu'
-$WslIp = (wsl.exe -d $WslDistro hostname -I).Trim().Split(' ')[0]
-netsh interface portproxy add v4tov4 listenaddress=$WindowsLanIp listenport=9443 connectaddress=$WslIp connectport=9443
-New-NetFirewallRule -Name 'MeasurementPlane-Supervisor' -DisplayName 'Measurement Plane supervisor' -Direction Inbound -Protocol TCP -LocalAddress $WindowsLanIp -LocalPort 9443 -RemoteAddress $ControlPlaneIp -Action Allow
-```
-
-Use the actual distro name. Refresh forwarding when its IP changes; account for
-port-proxy source translation in Linux firewall rules. Configure WSL startup,
-USB reattachment, and verify reboot recovery locally. This route requires target-hardware
-validation. In **Infrastructure → Remote nodes**, add the Windows LAN IP and
-port `9443`, then **Check now**. Keep CA/client private keys on the control plane.
-[WSL networking reference](https://learn.microsoft.com/en-us/windows/wsl/networking).
-
-### Verify the Windows server
-
-**In PowerShell:**
+according to the time service used. **On Windows, in PowerShell:**
 
 ```powershell
 Test-NetConnection 192.168.50.10 -Port 4222
@@ -538,17 +496,12 @@ w32tm /query /status
 w32tm /stripchart /computer:192.168.50.200 /samples:5 /dataonly
 ```
 
-Run `docker ps -a` in Git Bash for Docker Desktop, or inside Ubuntu/WSL for
-the supervisor-managed Docker engine.
-
-## 6. Verify the measurement
-
 1. Confirm NATS connection, capability advertising, and PPS initialization in agent logs.
 2. Check both time-tagger endpoints/channels in the GUI; bind detector nodes in dev Topology.
 3. Run a short coincidence measurement, inspect the histogram, then Stop.
 4. Confirm both streams stop. NTP status alone does not prove WR/PPS labels agree.
 
-## 7. Updates
+## 8. Updates
 
 Stop/save measurements first. **On the control plane:**
 
