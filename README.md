@@ -197,6 +197,9 @@ mode.
 
 ## Optional hardware-agent installers
 
+Hardware-server setup: [Linux](docs/REAL_DEPLOYMENT.md#4-linux-server) ·
+[Windows](docs/REAL_DEPLOYMENT.md#5-windows-server).
+
 Run these **on the machine connected to the hardware**. Copy templates only on
 first installation; keep existing env files on updates. Set the endpoint, NATS
 address, and device settings, then run its installer:
