@@ -1,6 +1,7 @@
 # Onboarding a new resource server with mTLS
 
-For Linux/Windows SSH and Docker setup, see the [real-deployment guide](REAL_DEPLOYMENT.md).
+Hardware-server setup: [Linux](REAL_DEPLOYMENT.md#4-linux-server) ·
+[Windows](REAL_DEPLOYMENT.md#5-windows-server).
 The supervisor requires Linux/systemd; see the [Windows/WSL option](REAL_DEPLOYMENT.md#windows-host-with-a-wsl-linux-supervisor).
 
 This guide starts with a new Ubuntu or Debian server and ends with a server that appears in **GUI → Infrastructure** and can deploy, start, stop, restart, inspect, and stream logs from Measurement Plane resource agents.
