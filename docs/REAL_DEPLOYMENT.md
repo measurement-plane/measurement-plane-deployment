@@ -32,11 +32,11 @@ Replace these example addresses with your own:
 
 | Computer | Example IP |
 | --- | --- |
-| Control plane | `10.11.200.10` |
-| Linux hardware server | `10.11.200.21` |
-| Windows hardware server | `10.11.200.22` |
-| Admin workstation | `10.11.200.30` |
-| NTP server | `10.11.200.200` |
+| Control plane | `192.168.50.10` |
+| Linux hardware server | `192.168.50.21` |
+| Windows hardware server | `192.168.50.22` |
+| Admin workstation | `192.168.50.30` |
+| NTP server | `192.168.50.200` |
 
 | Connection | TCP port |
 | --- | --- |
@@ -70,13 +70,19 @@ python3 --version
 cp env/core.env.example .env
 ```
 
-In `.env`, keep the internal broker address. For a remote browser, set the
-public URL to your control-plane IP and port; leave it blank for local access:
+For access from another laptop, use the IP of the computer running Docker.
+Example `.env` for a deployment at `192.168.50.10`:
 
 ```ini
+GUI_HOST_PORT=8050
+ORCHESTRATOR_HOST_PORT=18080
+ORCHESTRATOR_PUBLIC_URL=http://192.168.50.10:18080
 BROKER_URL=nats://nats:4222
-ORCHESTRATOR_PUBLIC_URL=http://10.11.200.10:18080
 ```
+
+Open **http://192.168.50.10:8050** from the other laptop. The public URL is for
+the orchestrator; leave it blank when browsing locally. Allow incoming TCP
+`8050` and, when used, `18080` on the deployment computer's firewall.
 
 For dev, also set `ADMIN_USERNAME`, `ADMIN_PASSWORD`, and `AUTH_SECRET`.
 If image pulls require authentication:
@@ -88,7 +94,7 @@ docker login ghcr.io --username YOUR_GITHUB_USERNAME
 Use a [GitHub token with package-read access](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry)
 at the password prompt.
 
-Start with the command from section 1. Open **http://10.11.200.10:8050**.
+Start with the command from section 1; rerun it after editing `.env`.
 Use `--dev` on later commands too if selected:
 
 ```bash
@@ -113,13 +119,13 @@ ip -br address
 If UFW is active, allow your admin workstation:
 
 ```bash
-sudo ufw allow from 10.11.200.30 to any port 22 proto tcp
+sudo ufw allow from 192.168.50.30 to any port 22 proto tcp
 ```
 
 **From your Mac/Linux workstation:**
 
 ```bash
-ssh ADMIN_USER@10.11.200.21
+ssh ADMIN_USER@192.168.50.21
 ```
 
 Verify the host fingerprint against the server console:
@@ -134,14 +140,14 @@ sudo ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub
 
 ```bash
 ssh-keygen -t ed25519 -f "$HOME/.ssh/measurement_plane_ed25519" -C measurement-plane-admin
-ssh-copy-id -i "$HOME/.ssh/measurement_plane_ed25519.pub" ADMIN_USER@10.11.200.21
-ssh -i "$HOME/.ssh/measurement_plane_ed25519" ADMIN_USER@10.11.200.21
+ssh-copy-id -i "$HOME/.ssh/measurement_plane_ed25519.pub" ADMIN_USER@192.168.50.21
+ssh -i "$HOME/.ssh/measurement_plane_ed25519" ADMIN_USER@192.168.50.21
 ```
 
 Without `ssh-copy-id`, copy the public key with:
 
 ```bash
-cat "$HOME/.ssh/measurement_plane_ed25519.pub" | ssh ADMIN_USER@10.11.200.21 'umask 077; mkdir -p ~/.ssh; cat >> ~/.ssh/authorized_keys; chmod 700 ~/.ssh; chmod 600 ~/.ssh/authorized_keys'
+cat "$HOME/.ssh/measurement_plane_ed25519.pub" | ssh ADMIN_USER@192.168.50.21 'umask 077; mkdir -p ~/.ssh; cat >> ~/.ssh/authorized_keys; chmod 700 ~/.ssh; chmod 600 ~/.ssh/authorized_keys'
 ```
 
 [Ubuntu SSH reference](https://ubuntu.com/server/docs/service-openssh/).
@@ -177,7 +183,7 @@ For [Debian](https://docs.docker.com/engine/install/debian/) or an existing
 ```bash
 docker version
 docker compose version
-nc -vz 10.11.200.10 4222
+nc -vz 192.168.50.10 4222
 ```
 
 Physical Swabian/Kinesis images require `linux/amd64`. ARM images use virtual drivers.
@@ -195,7 +201,7 @@ Set-Service -Name sshd -StartupType Automatic
 if (-not (Get-NetFirewallRule -Name 'OpenSSH-Server-In-TCP' -ErrorAction SilentlyContinue)) {
     New-NetFirewallRule -Name 'OpenSSH-Server-In-TCP' -DisplayName 'OpenSSH Server' -Enabled True -Direction Inbound -Protocol TCP -Action Allow -LocalPort 22
 }
-Set-NetFirewallRule -Name 'OpenSSH-Server-In-TCP' -Enabled True -RemoteAddress '10.11.200.30'
+Set-NetFirewallRule -Name 'OpenSSH-Server-In-TCP' -Enabled True -RemoteAddress '192.168.50.30'
 Get-Service sshd
 Get-NetIPAddress -AddressFamily IPv4
 ```
@@ -203,7 +209,7 @@ Get-NetIPAddress -AddressFamily IPv4
 **From your workstation:**
 
 ```bash
-ssh WINDOWS_USER@10.11.200.22
+ssh WINDOWS_USER@192.168.50.22
 ```
 
 Use the account password, not the Hello PIN. Verify the host fingerprint from Windows:
@@ -219,7 +225,7 @@ ssh-keygen.exe -lf "$env:ProgramData\ssh\ssh_host_ed25519_key.pub"
 **On your workstation**, use the key from section 4:
 
 ```bash
-scp "$HOME/.ssh/measurement_plane_ed25519.pub" WINDOWS_USER@10.11.200.22:measurement-plane-admin.pub
+scp "$HOME/.ssh/measurement_plane_ed25519.pub" WINDOWS_USER@192.168.50.22:measurement-plane-admin.pub
 ```
 
 **On Windows**, for an administrator account, run elevated PowerShell:
@@ -304,7 +310,7 @@ Edit `env/detection-agent.env` for that device:
 ```ini
 CONTAINER_NAME=detection_agent_alice
 IMAGE_NAME=ghcr.io/measurement-plane/detection-agent:latest
-BROKER_URL=nats://10.11.200.10:4222
+BROKER_URL=nats://192.168.50.10:4222
 ENDPOINT=/timetagger/alice
 TT_TYPE=swabian
 TT_SERIAL=REPLACE_WITH_THE_PHYSICAL_SERIAL
@@ -359,20 +365,20 @@ git clone --branch v0.2.0 --depth 1 https://github.com/measurement-plane/resourc
 Allow the control-plane IP **on the Linux hardware server**, if UFW is active:
 
 ```bash
-sudo ufw allow from 10.11.200.10 to any port 22 proto tcp
-sudo ufw allow from 10.11.200.10 to any port 9443 proto tcp
+sudo ufw allow from 192.168.50.10 to any port 22 proto tcp
+sudo ufw allow from 192.168.50.10 to any port 9443 proto tcp
 ```
 
 **From the control plane**, verify SSH access, then install:
 
 ```bash
-ssh ADMIN_USER@10.11.200.21
+ssh ADMIN_USER@192.168.50.21
 ```
 
 Exit that SSH session, then run on the control plane:
 
 ```bash
-./scripts/setup/bootstrap-supervisor-node.sh alice 10.11.200.21 ADMIN_USER@10.11.200.21 9443 22
+./scripts/setup/bootstrap-supervisor-node.sh alice 192.168.50.21 ADMIN_USER@192.168.50.21 9443 22
 ```
 
 **On the hardware server:**
@@ -396,7 +402,7 @@ alone does not supply `docker.service`. Use one Docker daemon.
 **On the control plane:**
 
 ```bash
-./scripts/setup/create-supervisor-node-bundle.sh bob 10.11.200.22 9443
+./scripts/setup/create-supervisor-node-bundle.sh bob 192.168.50.22 9443
 ```
 
 Securely transfer that node bundle to Windows. **Inside Ubuntu/WSL:**
@@ -412,8 +418,8 @@ Remove the transferred archive/extracted files after verification; they contain
 the node private key. For WSL NAT, **in Administrator PowerShell**:
 
 ```powershell
-$WindowsLanIp = '10.11.200.22'
-$ControlPlaneIp = '10.11.200.10'
+$WindowsLanIp = '192.168.50.22'
+$ControlPlaneIp = '192.168.50.10'
 $WslDistro = 'Ubuntu'
 $WslIp = (wsl.exe -d $WslDistro hostname -I).Trim().Split(' ')[0]
 netsh interface portproxy add v4tov4 listenaddress=$WindowsLanIp listenport=9443 connectaddress=$WslIp connectport=9443
@@ -430,7 +436,7 @@ validation. [WSL networking reference](https://learn.microsoft.com/en-us/windows
 **Linux hardware server:**
 
 ```bash
-nc -vz 10.11.200.10 4222
+nc -vz 192.168.50.10 4222
 docker ps -a
 timedatectl status
 ```
@@ -441,11 +447,11 @@ according to the NTP service installed.
 **Windows PowerShell:**
 
 ```powershell
-Test-NetConnection 10.11.200.10 -Port 4222
+Test-NetConnection 192.168.50.10 -Port 4222
 docker ps -a
 w32tm /query /source
 w32tm /query /status
-w32tm /stripchart /computer:10.11.200.200 /samples:5 /dataonly
+w32tm /stripchart /computer:192.168.50.200 /samples:5 /dataonly
 ```
 
 1. Confirm NATS connection, capability advertising, and PPS initialization in agent logs.
