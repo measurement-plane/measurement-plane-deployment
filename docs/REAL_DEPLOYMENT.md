@@ -84,15 +84,8 @@ Open **http://192.168.50.10:8050** from the other laptop. The public URL is for
 the orchestrator; leave it blank when browsing locally. Allow incoming TCP
 `8050` and, when used, `18080` on the deployment computer's firewall.
 
-For dev, also set `ADMIN_USERNAME`, `ADMIN_PASSWORD`, and `AUTH_SECRET`.
-If image pulls require authentication:
-
-```bash
-docker login ghcr.io --username YOUR_GITHUB_USERNAME
-```
-
-Use a [GitHub token with package-read access](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry)
-at the password prompt.
+All deployment images are public; no registry login is needed.
+For dev, set `ADMIN_USERNAME`, `ADMIN_PASSWORD`, and `AUTH_SECRET` for GUI login.
 
 Start with the command from section 1; rerun it after editing `.env`.
 Use `--dev` on later commands too if selected:
@@ -471,7 +464,7 @@ git pull
 Use `--dev` if selected. Keep `.env`, certificates, and persistent volumes.
 Rerun hardware-agent launchers to update script-installed containers.
 Supervisor-managed agents cache images: pre-pull an updated image on their
-Docker daemon before redeploying. Private pulls need that CLI account's GHCR login.
+Docker daemon before redeploying.
 
 | Problem | Check |
 | --- | --- |

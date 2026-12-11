@@ -133,20 +133,22 @@ class ComposeTests(unittest.TestCase):
                 self.assertNotIn('container_name', service)
 
     @unittest.skipUnless(os.getenv('VERIFY_IMAGE_PLATFORMS') == '1',
-                         'Set VERIFY_IMAGE_PLATFORMS=1 to verify published registry manifests')
-    def test_published_images_support_intel_and_apple_silicon(self):
+                         'Set VERIFY_IMAGE_PLATFORMS=1 to verify anonymous image access and platforms')
+    def test_published_images_are_public_and_support_intel_and_apple_silicon(self):
         images = sorted({service['image'] for config in self.configs.values()
                          for service in config['services'].values()})
-        for image in images:
-            with self.subTest(image=image):
-                result = subprocess.run(['docker', 'buildx', 'imagetools', 'inspect', '--raw', image],
-                                        env=clean_env(), text=True, capture_output=True)
-                self.assertEqual(result.returncode, 0, result.stderr)
-                manifest = json.loads(result.stdout)
-                platforms = {(entry.get('platform', {}).get('os'), entry.get('platform', {}).get('architecture'))
-                             for entry in manifest.get('manifests', [])}
-                self.assertTrue({('linux', 'amd64'), ('linux', 'arm64')} <= platforms,
-                                f'{image} is missing a required platform: {sorted(platforms)}')
+        # A fresh client configuration prevents saved registry credentials from hiding private images.
+        with tempfile.TemporaryDirectory(prefix='anonymous-registry-') as docker_config:
+            for image in images:
+                with self.subTest(image=image):
+                    result = subprocess.run(['docker', '--config', docker_config, 'manifest', 'inspect', image],
+                                            env=clean_env(), text=True, capture_output=True)
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    manifest = json.loads(result.stdout)
+                    platforms = {(entry.get('platform', {}).get('os'), entry.get('platform', {}).get('architecture'))
+                                 for entry in manifest.get('manifests', [])}
+                    self.assertTrue({('linux', 'amd64'), ('linux', 'arm64')} <= platforms,
+                                    f'{image} is missing a required platform: {sorted(platforms)}')
 
     def test_analyzer_endpoints_match_callers(self):
         for settings in ('', 'COINCIDENCES_ENDPOINT=/custom/coi\nPOLARIZATION_ANALYZER_ENDPOINT=/custom/pol\n'):
