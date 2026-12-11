@@ -1,8 +1,6 @@
 # Measurement Plane deployment
 
-**The default is the legacy Python/Dash GUI without login, published as
-`ghcr.io/measurement-plane/gui:latest`.** The newer web GUI is selected explicitly
-with `--dev` and uses `gui:dev`.
+Latest: `./scripts/deploy-core.sh` · Dev: `./scripts/deploy-core.sh --dev`.
 
 **Start-to-finish physical installation guide:** [Real deployment, including Linux/Windows server preparation and SSH setup](docs/REAL_DEPLOYMENT.md).
 
@@ -21,13 +19,13 @@ Run these commands from this repository on the control-plane machine. On the
 first installation, copy the configuration and edit it for your lab:
 
 ```bash
-cp -n env/core.env.example .env
+cp env/core.env.example .env
 # Edit .env, then start:
 ./scripts/deploy-core.sh
 ```
 
 Open **http://localhost:8050**, or `http://CONTROL_PLANE_IP:8050` from another machine.
-The legacy GUI requires no login. To update an existing deployment, `git pull`
+To update an existing deployment, `git pull`
 and run the same deployment command again: it pulls images before applying the stack.
 
 ```bash
@@ -59,8 +57,8 @@ Start Docker Desktop on a Mac, then run:
 ./scripts/deploy-virtual.sh
 ```
 
-Open **http://localhost:8050**. This uses the same legacy GUI plus two virtual
-time taggers and two virtual polarization controllers. Their endpoints are
+Open **http://localhost:8050**. The stack includes two virtual time taggers and
+two virtual polarization controllers. Their endpoints are
 `/timetagger/alice`, `/timetagger/bob`, `/polarizer/alice`, and `/polarizer/bob`.
 APC also uses its virtual driver. Measurements use the normal agents and NATS
 messaging; only the hardware drivers are simulated. No Lima VMs or sibling
@@ -125,7 +123,7 @@ The December 4 capture has an old label mismatch: Alice replays `a55[N]` and Bob
 replays `jqi[N-1]` into the same new WR interval. The arrays themselves are unchanged;
 set the offset to `0` for recordings whose saved labels are aligned.
 
-In the legacy GUI select `/timetagger/alice`, channel **1**, and
+Select `/timetagger/alice`, channel **1**, and
 `/timetagger/bob`, channel **3**, with `initial_delay_ps=-304870324`, `range_ns=5`,
 `time_bin_ns=0.2`, `coincidence_window_ns=1`, and `integration_time_s=0.2`.
 The real capture produces about 1.4 million and 17 thousand singles/s.
@@ -133,7 +131,7 @@ The real capture produces about 1.4 million and 17 thousand singles/s.
 Set `VIRTUAL_REPLAY_ENABLED=0` to use generated virtual data again. The default
 template retains generated data so a fresh clone needs no private recording.
 
-## Development coincidence analyzer with the legacy GUI
+## Select the analyzer tag
 
 Select the analyzer image independently of the GUI. After pulling this deployment
 repository, run:
@@ -143,8 +141,8 @@ COINCIDENCES_ANALYZER_TAG=dev ./scripts/deploy-core.sh
 ```
 
 For a permanent selection, put `COINCIDENCES_ANALYZER_TAG=dev` in the deployment
-`.env` file and run `./scripts/deploy-core.sh`. The GUI stays on the legacy
-`gui:latest`. For simulated hardware, use the same variable with
+`.env` file and run `./scripts/deploy-core.sh`. The GUI remains `gui:latest`.
+For simulated hardware, use the same variable with
 `./scripts/deploy-virtual.sh`, or put it in `env/virtual.env`.
 
 Return to the stable analyzer with:
@@ -175,7 +173,7 @@ This switches the images that have a development channel: GUI, measurement API,
 topology service, coincidence analyzer, polarization analyzer, and entanglement distribution. Other
 services share their `latest` release between both channels. The Compose dev
 file contains only image tags; ports, configuration, services, and volumes come
-from the shared base. `latest` continues to mean the legacy GUI.
+from the shared base.
 
 The development GUI has a login (`admin` / `admin` in the virtual template),
 Topology, and Infrastructure. Set credentials in `.env` for a real deployment.
@@ -199,12 +197,12 @@ mode.
 
 ## Optional hardware-agent installers
 
-Run these **on the machine connected to the corresponding hardware**. Copy only
-the examples you need into `env/`, set each unique endpoint, NATS address, and
-device settings, then run its installer:
+Run these **on the machine connected to the hardware**. Copy templates only on
+first installation; keep existing env files on updates. Set the endpoint, NATS
+address, and device settings, then run its installer:
 
 ```bash
-cp -n env/agents/detection-agent.env.example env/detection-agent.env
+cp env/agents/detection-agent.env.example env/detection-agent.env
 # Edit env/detection-agent.env, including BROKER_URL and TT_SERIAL.
 ./scripts/agents/deploy-detection-agent.sh
 ./scripts/agents/deploy-detection-agent.sh logs
@@ -231,14 +229,14 @@ remote resource server, use the actual control-plane IP instead.
 The development GUI can alternatively manage detection and polarization-controller
 agents through an enrolled resource supervisor. The one-time tools live in
 `scripts/setup/`; follow [resource-server onboarding](docs/RESOURCE_SUPERVISOR_ONBOARDING.md).
-That advanced workflow is optional for the legacy GUI and the all-Docker virtual lab.
+Use the agent scripts when GUI management is unnecessary.
 The separate [Lima lab](../vm-lab/README.md) remains available for testing remote hosts.
 
 ## Compose files and configuration
 
 | File | Utility |
 | --- | --- |
-| `docker-compose.yml` | Complete shared core, default legacy `gui:latest` |
+| `docker-compose.yml` | Shared core with `:latest` images |
 | `docker-compose.dev.yml` | Only `:dev` image overrides; combined with the base |
 | `docker-compose.virtual.yml` | Adds simulated resource agents and virtual APC; combined with the base, optionally with dev |
 
@@ -297,11 +295,7 @@ To also verify that every published image has both architectures (requires regis
 VERIFY_IMAGE_PLATFORMS=1 python3 -m unittest discover -s tests -v
 ```
 
-Stable release `2026.12.08` promotes the legacy Dash GUI and current SciPy
-coincidences implementation to `latest`. The new web GUI remains `gui:dev`.
-The release manifest in `releases/2026.12.08.json` records immutable image
-digests, source revisions, and the shared framework revision. Normal deployment
-commands continue to select the stable `latest` images.
+The [release manifest](releases/2026.12.08.json) records image digests and source revisions.
 
 ## Unified coincidence analysis (development branch)
 
@@ -322,9 +316,6 @@ while preserving every manual histogram and timing setting. The first sigma
 guess is 1 ns. Short field descriptions and remembered defaults come from the
 capability. A `coincidence-parameters` volume preserves per-detector settings
 across container recreation. Keep this volume to retain them.
-
-The stable `latest` GUI and analyzer remain the released legacy versions.
-
 
 Running measurements in the development GUI have **Reconfigure → Apply settings**.
 Updates keep the same tab, history, and temporary results file. The shared client

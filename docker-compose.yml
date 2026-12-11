@@ -20,7 +20,7 @@ services:
       - nats
 
   measurement-plane-gui:
-    # Stable channel: Python/Dash GUI without login. The web GUI is :dev.
+    # Default: latest. Use --dev for dev.
     image: ghcr.io/measurement-plane/gui:latest
     environment:
       - BROKER_URL=${BROKER_URL:-nats://nats:4222}
