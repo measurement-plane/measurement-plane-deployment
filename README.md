@@ -44,7 +44,8 @@ entanglement distribution, and APC service. **The polarization analyzer is
 already included.** For physical time taggers and polarization controllers,
 follow [Bring up the infrastructure from the GUI](docs/REAL_DEPLOYMENT.md#5-bring-up-the-infrastructure-from-the-gui):
 prepare each server, install its supervisor, add it in Infrastructure, then deploy
-its agents. Use `--dev` for this GUI workflow.
+its agents. Use `--dev` for this GUI workflow. Preparation and enrollment are
+one-time steps per new server; later reuse its saved Infrastructure entry.
 
 Keep `BROKER_URL=nats://nats:4222` for the included broker. Resource agents outside
 this Compose network must connect to `nats://CONTROL_PLANE_IP:4222`. For remote

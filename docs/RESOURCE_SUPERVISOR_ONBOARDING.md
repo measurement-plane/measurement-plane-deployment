@@ -3,7 +3,9 @@
 Start with [Bring up the infrastructure from the GUI](REAL_DEPLOYMENT.md#5-bring-up-the-infrastructure-from-the-gui):
 prepare the server, install its supervisor, connect it in Infrastructure, then deploy agents.
 Server preparation: [Linux](REAL_DEPLOYMENT.md#linux-server) · [Windows/WSL](REAL_DEPLOYMENT.md#windows-server).
-This page is the detailed Linux-supervisor reference.
+This page is the detailed Linux-supervisor reference. **Bootstrap and enrollment
+are one-time steps per new server**, not steps to repeat after a GUI restart or
+normal reconnection. For an existing server, use [later connections](REAL_DEPLOYMENT.md#55-later-connections).
 
 This guide starts with a new Ubuntu or Debian server and ends with a server that appears in **GUI → Infrastructure** and can deploy, start, stop, restart, inspect, and stream logs from Measurement Plane resource agents.
 
@@ -42,7 +44,13 @@ For a server never reached successfully, no container inventory is available yet
 
 ## What must be done once
 
-A completely empty server cannot accept a command from the GUI because it has no trusted control service yet. One bootstrap installation is therefore unavoidable. The bootstrap installs the small `measurement-plane-resource-supervisor` systemd service and gives it a node-specific TLS identity. After that installation, normal operation does not use SSH: all GUI control travels through the supervisor's mTLS API.
+A new server needs the `measurement-plane-resource-supervisor` service so the
+GUI can control its Docker containers. Initial bootstrap installs that service
+and its node-specific certificate once. SSH is only one installation method;
+normal GUI control uses the certificate-authenticated supervisor API.
+
+Keep the service, identity, and saved node entry for later connections. Reinstall
+only for maintenance/recovery, such as rebuilding the server or replacing its identity.
 
 The supervisor has no general shell endpoint. It supports only health, allow-listed resource-agent deployment, status, start, stop, restart, removal, bounded logs, and live logs.
 
@@ -268,6 +276,6 @@ Both certificates contain IP SAN `192.168.65.254`, because that is the address v
 - **Connection refused or timeout:** check routing, port `9443`, firewall, and `systemctl status`.
 - **Certificate verify failed / hostname mismatch:** the GUI address differs from the address used when creating the bundle. Issue a new bundle for the correct stable IP or DNS name.
 - **Client certificate required:** the caller is not topology-service or its client identity is not mounted.
-- **Image pull denied:** authenticate Docker to GHCR if needed or preload the allow-listed image.
+- **Image pull denied:** check the image/tag and registry access; supplied deployment images are public and require no registry login.
 - **Agent starts but is not shown alive:** verify its NATS broker address is reachable from the resource server/container.
 - **Unmanaged-container refusal:** the requested name already belongs to a container not created by the supervisor. Rename or remove that container through server administration; the supervisor will not overwrite it.
