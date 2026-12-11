@@ -141,8 +141,21 @@ starts the management service; it keeps an existing Docker installation.
 
 #### Windows server
 
-Use Windows 11 or Windows Server with WSL 2 support and hardware virtualization
-enabled. In **PowerShell as Administrator**, enable SSH once:
+**WSL 2** means Windows Subsystem for Linux, version 2. It runs Ubuntu in a
+small virtual machine so the Docker agents can run on Windows.
+
+Windows 10 Enterprise can use WSL 2. For this guide, use a fully updated 64-bit
+Windows 10 **22H2 (build 19045)** or **Enterprise LTSC 2021 (build 19044)**;
+Windows 11 and Windows Server with WSL 2 are also suitable. Run `winver` to check.
+Enterprise **LTSC 2019 (build 17763)** cannot run WSL 2; it needs an OS upgrade.
+[Microsoft Windows builds](https://learn.microsoft.com/en-us/windows/release-health/release-information).
+
+**Required once:** open **Task Manager → Performance → CPU** and check that
+**Virtualization** says **Enabled**. If disabled, enable Intel VT-x / AMD-V (SVM)
+in the computer's BIOS/UEFI, or ask your IT administrator. If Windows itself is
+a VM, its host must allow nested virtualization.
+
+In **PowerShell as Administrator**, enable SSH once:
 
 ```powershell
 Add-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0
@@ -157,6 +170,72 @@ Use a Windows administrator account and its **password**, rather than a Windows
 Hello PIN. The GUI prepares Ubuntu/WSL, Docker, and automatic startup. If Windows
 requires a restart, it displays **Restart server and continue**; click when ready.
 [Microsoft SSH setup](https://learn.microsoft.com/en-us/windows-server/administration/openssh/openssh_install_firstuse).
+
+<details>
+<summary>Check or enable WSL 2 yourself — first connection only</summary>
+
+**Optional for GUI setup:** Connect normally prepares WSL for you. Use these steps
+if you want to prepare it yourself or setup reports that WSL is unavailable.
+Run them under the **same Windows account you will enter for SSH**; Ubuntu
+installations belong to that account.
+
+1. **Check what is installed**, in PowerShell:
+
+   ```powershell
+   wsl --status
+   wsl --list --verbose
+   ```
+
+   If Ubuntu is listed with **VERSION 2**, it already uses WSL 2; skip installation
+   and use step 3 to update WSL. If WSL or Ubuntu is missing, continue below;
+   that message is expected before installation.
+
+2. **Only if Ubuntu is missing — install WSL and Ubuntu**, in **PowerShell as
+   Administrator**. If Ubuntu is already installed, skip to step 3:
+
+   ```powershell
+   wsl --install -d Ubuntu
+   ```
+
+   Restart Windows when requested. If Ubuntu asks for a Linux username/password
+   on first launch, complete that setup; it is separate from the Windows SSH login.
+
+3. **Update WSL and select version 2**, after restarting:
+
+   ```powershell
+   wsl --update --web-download
+   wsl --set-default-version 2
+   wsl --list --verbose
+   ```
+
+   Only if the Ubuntu row still shows **VERSION 1**, convert that installation:
+
+   ```powershell
+   wsl --set-version Ubuntu 2
+   ```
+
+   Use the exact distro name shown by `wsl --list --verbose` if it differs from
+   `Ubuntu`. Setting the default to 2 alone does not convert an existing distro.
+
+4. **If Windows features are disabled**, enable both in Administrator PowerShell:
+
+   ```powershell
+   dism.exe /online /enable-feature /featurename:Microsoft-Windows-Subsystem-Linux /all /norestart
+   dism.exe /online /enable-feature /featurename:VirtualMachinePlatform /all /norestart
+   ```
+
+   Restart Windows, then retry installation/update. If `--install` or `--update`
+   is unrecognized, update Windows/WSL using the
+   [Microsoft installation guide](https://learn.microsoft.com/en-us/windows/wsl/install)
+   or its [manual installation steps](https://learn.microsoft.com/en-us/windows/wsl/install-manual).
+   If Enterprise policy blocks installation, your IT administrator must enable it.
+
+Finally, verify `wsl --list --verbose` shows Ubuntu with **VERSION 2**, then return
+to **Infrastructure → Connect**. The GUI configures Linux service startup and
+installs Docker; you do not need to configure those manually.
+[Microsoft WSL commands](https://learn.microsoft.com/en-us/windows/wsl/basic-commands).
+
+</details>
 
 **Physical USB instruments on Windows:** the device must also be attached to WSL.
 This hardware step is separate from connecting the server; Windows USB attachment
