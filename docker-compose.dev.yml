@@ -10,6 +10,8 @@ services:
 
   topology-service:
     image: ghcr.io/measurement-plane/topology-service:dev
+    volumes:
+      - ./secrets/supervisor-pki/ca.key:/run/secrets/supervisor-ca.key:ro
 
   polarization-analyzer:
     image: ghcr.io/measurement-plane/polarization-analyzer:dev

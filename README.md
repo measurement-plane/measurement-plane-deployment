@@ -43,8 +43,9 @@ orchestrator, coincidences analyzer, polarization analyzer, TWTT capability,
 entanglement distribution, and APC service. **The polarization analyzer is
 already included.** For physical time taggers and polarization controllers,
 follow [Bring up the infrastructure from the GUI](docs/REAL_DEPLOYMENT.md#5-bring-up-the-infrastructure-from-the-gui):
-prepare each server, install its supervisor, add it in Infrastructure, then deploy
-its agents. Use `--dev` for this GUI workflow. Preparation and enrollment are
+enable SSH on each server, enter its IP in Infrastructure, click Connect, then
+deploy its agents. Enter the administrator account password when asked; installation
+and pairing happen automatically. Use `--dev` for this GUI workflow. Preparation and enrollment are
 one-time steps per new server; later reuse its saved Infrastructure entry.
 
 Keep `BROKER_URL=nats://nats:4222` for the included broker. Resource agents outside
@@ -175,7 +176,8 @@ Add `--dev` to either deployment command and its later actions:
 This switches the images that have a development channel: GUI, measurement API,
 topology service, coincidence analyzer, polarization analyzer, and entanglement distribution. Other
 services share their `latest` release between both channels. The Compose dev
-file contains only image tags; ports, configuration, services, and volumes come
+file selects development image tags and mounts the pairing signer read-only into
+the topology service for automatic server setup. Other ports and services come
 from the shared base.
 
 The development GUI has a login (`admin` / `admin` in the virtual template),
