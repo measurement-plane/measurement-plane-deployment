@@ -1,15 +1,12 @@
 # Onboarding a new resource server with mTLS
 
-For the complete physical-installation workflow, including **enabling SSH on
-Ubuntu/Linux and Windows**, SSH keys, Docker, and Windows USB setup, start with
-[the real-deployment guide](REAL_DEPLOYMENT.md). Its [Windows supervisor section](REAL_DEPLOYMENT.md#windows-host-with-a-wsl-linux-supervisor)
-explains the Linux/systemd requirement and the WSL alternative. The installer
-below does not run natively in Windows PowerShell.
+For Linux/Windows SSH and Docker setup, see the [real-deployment guide](REAL_DEPLOYMENT.md).
+The supervisor requires Linux/systemd; see the [Windows/WSL option](REAL_DEPLOYMENT.md#windows-host-with-a-wsl-linux-supervisor).
 
 This guide starts with a new Ubuntu or Debian server and ends with a server that appears in **GUI → Infrastructure** and can deploy, start, stop, restart, inspect, and stream logs from Measurement Plane resource agents.
 
 This is an optional workflow for the **development web GUI** (`./scripts/deploy-core.sh --dev`).
-The default legacy GUI has no Infrastructure workspace; use the installers in
+The `latest` GUI has no Infrastructure workspace; use the installers in
 `scripts/agents/` on each resource host instead.
 
 For the all-Docker virtual deployment on a Mac, no remote-server enrollment is

@@ -174,10 +174,18 @@ class ComposeTests(unittest.TestCase):
         self.assertEqual(config['volumes']['topology-data']['name'], 'measurement-plane-deployment_local-topology-data')
 
     def test_host_ports_are_configurable(self):
-        services = render(settings='GUI_HOST_PORT=8051\nNATS_HOST_PORT=4223\nNATS_WS_HOST_PORT=8081\nORCHESTRATOR_HOST_PORT=18081\n')['services']
-        self.assertEqual(services['measurement-plane-gui']['ports'][0]['published'], '8051')
-        self.assertEqual({p['published'] for p in services['nats']['ports']}, {'4223', '8081'})
-        self.assertEqual(services['experiment-orchestrator']['ports'][0]['published'], '18081')
+        settings = 'GUI_HOST_PORT=8051\nNATS_HOST_PORT=4223\nNATS_WS_HOST_PORT=8081\nORCHESTRATOR_HOST_PORT=18081\n'
+        for mode in ('core', 'virtual'):
+            with self.subTest(mode=mode):
+                services = render(mode=mode, settings=settings)['services']
+                self.assertEqual(services['measurement-plane-gui']['ports'][0]['published'], '8051')
+                self.assertEqual({p['published'] for p in services['nats']['ports']}, {'4223', '8081'})
+                self.assertEqual(services['experiment-orchestrator']['ports'][0]['published'], '18081')
+                self.assertEqual(services['measurement-plane-gui']['environment']['ORCHESTRATOR_PUBLIC_URL'],
+                                 'http://localhost:18081')
+                services = render(mode=mode, settings=settings + 'ORCHESTRATOR_PUBLIC_URL=http://10.11.200.10:18081\n')['services']
+                self.assertEqual(services['measurement-plane-gui']['environment']['ORCHESTRATOR_PUBLIC_URL'],
+                                 'http://10.11.200.10:18081')
 
 
 class LauncherTests(unittest.TestCase):
