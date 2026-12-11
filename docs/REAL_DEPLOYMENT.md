@@ -112,18 +112,29 @@ starting agents. A remote server must be powered on and reachable.
 
 #### Linux server
 
-**On a fresh Ubuntu 22.04+ / Debian 12+ server**, with a sudo-capable account:
+**On Ubuntu 22.04+ / Debian 12+**, with a sudo-capable account:
 
 ```bash
 sudo apt-get update
-sudo apt-get install -y openssh-server git openssl python3 docker.io ca-certificates netcat-openbsd usbutils
+sudo apt-get install -y openssh-server git openssl python3 ca-certificates netcat-openbsd usbutils
+docker --version
+```
+
+Keep an existing Docker installation. If the Docker command is missing, install
+Engine using the [Ubuntu](https://docs.docker.com/engine/install/ubuntu/) or
+[Debian](https://docs.docker.com/engine/install/debian/) instructions. Mixing
+Ubuntu's `docker.io`/`containerd` with Docker's `containerd.io` causes a package conflict.
+
+Once Docker is installed:
+
+```bash
 sudo systemctl enable --now ssh docker
+sudo docker version
 sudo usermod -aG docker "$USER"
 ip -br address
 ```
 
-For an existing server, keep its working Docker installation. Log out and back
-in after changing Docker-group membership; this grants administrative access.
+Log out and back in after changing Docker-group membership; this grants administrative access.
 If UFW is active, allow the admin workstation and control plane:
 
 ```bash
@@ -257,10 +268,15 @@ Complete Ubuntu's account setup and any requested restart. **Inside Ubuntu/WSL**
 
 ```bash
 sudo apt-get update
-sudo apt-get install -y git openssl python3 docker.io ca-certificates netcat-openbsd usbutils
+sudo apt-get install -y git openssl python3 ca-certificates netcat-openbsd usbutils
 python3 --version
+docker --version
 ps -p 1 -o comm=
 ```
+
+Keep an existing Docker Engine in this distro. If missing, install it using the
+[Ubuntu instructions](https://docs.docker.com/engine/install/ubuntu/); avoid mixing
+Docker package sources. The supervisor requires this distro's `docker.service`.
 
 PID 1 must be `systemd`. If needed, add the following to `/etc/wsl.conf`, preserving
 existing settings:
