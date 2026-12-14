@@ -7,6 +7,11 @@ services:
 
   measurement-api:
     image: ghcr.io/measurement-plane/gui-api:dev
+    environment:
+      - RESULT_STORAGE_DIR=/data
+      - REPORT_TIMEZONE=${REPORT_TIMEZONE:-America/New_York}
+    volumes:
+      - measurement-results:/data
 
   topology-service:
     image: ghcr.io/measurement-plane/topology-service:dev
@@ -18,3 +23,6 @@ services:
 
   entanglement-distribution:
     image: ghcr.io/measurement-plane/entanglement-distribution:dev
+
+volumes:
+  measurement-results:
