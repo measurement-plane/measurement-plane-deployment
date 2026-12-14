@@ -63,6 +63,16 @@ class ComposeTests(unittest.TestCase):
             signer = next(mount for mount in dev_volumes if mount['target'] == '/run/secrets/supervisor-ca.key')
             self.assertTrue(signer['read_only'])
             dev_volumes.remove(signer)
+            # Development result files and PDF reports survive API updates.
+            api = dev['services']['measurement-api']
+            self.assertEqual(api['environment'].pop('RESULT_STORAGE_DIR'), '/data')
+            self.assertEqual(api['environment'].pop('REPORT_TIMEZONE'), 'America/New_York')
+            result_mount = api.pop('volumes')
+            self.assertEqual(result_mount[0]['target'], '/data')
+            self.assertEqual(result_mount[0]['type'], 'volume')
+            self.assertEqual(result_mount[0]['source'], 'measurement-results')
+            self.assertIn('measurement-results', dev['volumes'])
+            dev['volumes'].pop('measurement-results')
             for name, service in dev['services'].items():
                 self.assertFalse(any(mount.get('target') == '/run/secrets/supervisor-ca.key'
                                      for mount in service.get('volumes', [])))
