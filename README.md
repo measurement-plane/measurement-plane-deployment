@@ -1,6 +1,6 @@
 # Measurement Plane deployment
 
-Latest: `./scripts/deploy-core.sh` · Dev: `./scripts/deploy-core.sh --dev`.
+**V2 / latest:** `./scripts/deploy-core.sh` · Dev: `./scripts/deploy-core.sh --dev`.
 
 **Start-to-finish physical installation guide:** [Real deployment, including Linux/Windows server preparation and SSH setup](docs/REAL_DEPLOYMENT.md).
 
@@ -45,13 +45,13 @@ already included.** For physical time taggers and polarization controllers,
 follow [Bring up the infrastructure from the GUI](docs/REAL_DEPLOYMENT.md#5-bring-up-the-infrastructure-from-the-gui):
 enable SSH on each server, enter its IP in Infrastructure, click Connect, then
 deploy its agents. Enter the administrator account password when asked; installation
-and pairing happen automatically. Use `--dev` for this GUI workflow. Preparation and enrollment are
+and pairing happen automatically. Preparation and enrollment are
 one-time steps per new server; later reuse its saved Infrastructure entry.
 
 Keep `BROKER_URL=nats://nats:4222` for the included broker. Resource agents outside
 this Compose network must connect to `nats://CONTROL_PLANE_IP:4222`. For remote
 browser use, set `ORCHESTRATOR_PUBLIC_URL=http://CONTROL_PLANE_IP:18080` in `.env`.
-API credentials in the template apply to the development web GUI.
+API credentials in the template apply to the web GUI.
 
 ## Virtual deployment on a Mac or Linux machine
 
@@ -68,7 +68,7 @@ APC also uses its virtual driver. Measurements use the normal agents and NATS
 messaging; only the hardware drivers are simulated. No Lima VMs or sibling
 source repositories are needed.
 
-In the development GUI, **Infrastructure → Local virtual agents** manages these
+In the GUI, **Infrastructure → Local virtual agents** manages these
 four containers: status, start, stop, restart, remove, and live logs. A local
 resource supervisor is included automatically. It uses mTLS, exposes no host
 port, and controls only containers labeled for this Compose project. Its Docker
@@ -176,11 +176,10 @@ Add `--dev` to either deployment command and its later actions:
 This switches the images that have a development channel: GUI, measurement API,
 topology service, coincidence analyzer, polarization analyzer, and entanglement distribution. Other
 services share their `latest` release between both channels. The Compose dev
-file selects development image tags and mounts the pairing signer read-only into
-the topology service for automatic server setup. Other ports and services come
-from the shared base.
+file only selects development image tags. Runtime settings, persistence,
+and automatic server pairing come from the shared base.
 
-The development GUI has a login (`admin` / `admin` in the virtual template),
+The GUI has a login (`admin` / `admin` in the virtual template),
 Topology, and Infrastructure. Set credentials in `.env` for a real deployment.
 The resource count means **advertising on NATS**, which is separate from server
 management. Infrastructure also lists discovered agents whose server is not
@@ -189,14 +188,13 @@ agent inventory survive GUI/topology-service recreation in the topology volume.
 An offline server remains visible as unreachable, with stale agent states
 marked; controls return when its supervisor reconnects.
 `CORE_CHANNEL=dev ./scripts/deploy-core.sh` remains supported for existing usage.
-Selecting `--dev` changes the GUI in the selected stack; use separate ports and
-the virtual stack above if you want to view both interfaces simultaneously.
+Selecting `--dev` uses development images in the selected stack.
 `COINCIDENCES_ANALYZER_TAG` overrides the analyzer tag in either channel.
 
 Measurement parameters use forms generated from each capability's schema:
 numeric inputs with units and bounds, option menus, and nested groups/lists.
 Invalid values are rejected before starting. Execution-mode choices come from
-the capability's supported modes. Development coincidence analysis uses detector
+the capability's supported modes. Coincidence analysis uses detector
 nodes selected from the saved topology and integrates peak search in Automatic
 mode.
 
@@ -303,4 +301,45 @@ To verify anonymous image access and both architectures (requires Internet acces
 VERIFY_IMAGE_PLATFORMS=1 python3 -m unittest discover -s tests -v
 ```
 
-The [release manifest](releases/2026.12.08.json) records image digests and source revisions.
+The [release manifest](releases/2026.12.15-v2.json) records image digests and source revisions.
+
+## Unified coincidence analysis
+
+The stable V2 release includes Automatic / Manual coincidence acquisition:
+
+```bash
+git pull
+./scripts/deploy-virtual.sh
+# Or: ./scripts/deploy-core.sh
+```
+
+The analyzer advertises one coincidence capability. Automatic
+searches within a maximum fiber-path difference, chooses histogram settings,
+and reacquires lost peaks. Turn Automatic off for manual controls; the optional
+Follow peak switch then recenters and reacquires within the same fiber bound
+while preserving every manual histogram and timing setting. The first sigma
+guess is 1 ns. Short field descriptions and remembered defaults come from the
+capability. A `coincidence-parameters` volume preserves per-detector settings
+across container recreation. Keep this volume to retain them.
+
+Running measurements in the GUI have **Reconfigure → Apply settings**.
+Updates keep the same tab, history, and temporary results file. The shared client
+performs a confirmed acquisition handover, which can leave a brief acquisition
+gap and resets an unfinished integration/repetition group. Stop remains available
+during updates. Use **Download data so far** to download the complete saved JSONL
+prefix repeatedly during collection; downloading does not erase it. After Stop,
+the same button returns the complete saved experiment. The measurement-results
+volume preserves stored runs and reports across API container updates. Explicitly
+restarting or removing a measurement clears its previous saved run; download it first.
+
+## Release versions
+
+V2 is `latest` and `v2`. The previous stable Dash stack is preserved as `v1`;
+its exact image digests are recorded alongside V2 in [the release manifest](releases/2026.12.15-v2.json).
+Development continues on the `dev` branch and `:dev` images. Both deployment modes
+persist saved measurements and reports across container updates. `down` keeps these volumes.
+
+Polarization analysis and calibration use Automatic coincidence acquisition by default,
+with `sigma_guess_ns=1` and a configurable maximum fiber-length difference. Manual
+settings remain available. Search progress does not count as a completed polarization measurement;
+a missing peak is reported as invalid rather than as a zero rate.

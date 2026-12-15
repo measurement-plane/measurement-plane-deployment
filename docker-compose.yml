@@ -40,7 +40,11 @@ services:
       - ADMIN_USERNAME=${ADMIN_USERNAME:-admin}
       - ADMIN_PASSWORD=${ADMIN_PASSWORD:-admin}
       - AUTH_SECRET=${AUTH_SECRET:-change-this-in-production}
+      - RESULT_STORAGE_DIR=/data
+      - REPORT_TIMEZONE=${REPORT_TIMEZONE:-America/New_York}
       - TOPOLOGY_SERVICE_URL=http://topology-service:8001
+    volumes:
+      - measurement-results:/data
     depends_on:
       - nats
       - topology-service
@@ -51,6 +55,7 @@ services:
       - BROKER_URL=${BROKER_URL:-nats://nats:4222}
     volumes:
       - topology-data:/data
+      - ./secrets/supervisor-pki/ca.key:/run/secrets/supervisor-ca.key:ro
       - ./secrets/supervisor-pki/ca.crt:/run/secrets/supervisor-ca.crt:ro
       - ./secrets/supervisor-pki/topology-client.crt:/run/secrets/topology-client.crt:ro
       - ./secrets/supervisor-pki/topology-client.key:/run/secrets/topology-client.key:ro
@@ -62,6 +67,8 @@ services:
     environment:
       - BROKER_URL=${BROKER_URL:-nats://nats:4222}
       - ENDPOINT=${COINCIDENCES_ENDPOINT:-coincidences_analyzer}
+    volumes:
+      - coincidence-parameters:/data/coincidences
     depends_on:
       - nats
 
@@ -116,5 +123,7 @@ services:
       - nats
 
 volumes:
+  measurement-results:
+  coincidence-parameters:
   topology-data:
     name: ${TOPOLOGY_DATA_VOLUME:-${COMPOSE_PROJECT_NAME:-measurement-plane-deployment}_topology-data}
