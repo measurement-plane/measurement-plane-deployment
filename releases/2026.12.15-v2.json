@@ -1,0 +1,389 @@
+{
+  "release": "V2",
+  "release_date": "2026-12-15",
+  "default_channel": "latest",
+  "development_channel": "dev",
+  "stable_gui": "web",
+  "previous_stable_gui": "Dash/Python, preserved as gui:v1",
+  "framework": {
+    "version": "0.3.0",
+    "revision": "72fc085bb62e9922629b36202bce849fe2ca24df",
+    "source_tag": "v0.3.0"
+  },
+  "source_revisions": {
+    "measurement_plane": "72fc085bb62e9922629b36202bce849fe2ca24df",
+    "GUI": "058072ad813f874a77d72d010722aeb45814fe27",
+    "coincidences-analyzer": "73b1f32cce34cdf239646761924484c7fc5ce396",
+    "topology-service": "7d7ce01ff6d5956bf473eef1da4b057058d02342",
+    "polarization-analyzer": "344c8eb1ad75b4b3a5b6f341b3bd17a2dc8d7560",
+    "polarization-controller": "e27b4925966ab8e9a7164433f0665ce60fc1a080",
+    "entanglement-distribution": "ee53fc3a14c57ea13712f2c412c6b8b3c7717a1d",
+    "detection-agent": "2a138008204a162683d676e91901190cbfbce20f",
+    "twtt-capability": "2c7e35b0b31fcedb94e2f64cd057eb841360f0d8",
+    "resource-supervisor": "077940a3f1fba866ecde41ccc57106c383fd27f2",
+    "experiment-orchestrator": "f585ff0072d06a3a9903f8054e92ab80bfd3690b",
+    "apc-service": "54144e239366778b4b61adae066c706055624ded"
+  },
+  "images": [
+    {
+      "component": "gui",
+      "image": "ghcr.io/measurement-plane/gui:v2",
+      "version_tag": "v2.0.0",
+      "digest": "sha256:d7bc81f3d0fa3fbefa36c7223da848b8cae1fa013fd14b338da9aca1c6b05961",
+      "pinned_image": "ghcr.io/measurement-plane/gui@sha256:d7bc81f3d0fa3fbefa36c7223da848b8cae1fa013fd14b338da9aca1c6b05961",
+      "aliases": [
+        "v2",
+        "latest",
+        "dev"
+      ],
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "source_revision": "058072ad813f874a77d72d010722aeb45814fe27",
+      "rebuilt_for_v2": true
+    },
+    {
+      "component": "gui-api",
+      "image": "ghcr.io/measurement-plane/gui-api:v2",
+      "version_tag": "v2.0.0",
+      "digest": "sha256:ade9c63ba65dceadcc41bc6b20e54396d7d207ea3934ba1d19d6466736f58f83",
+      "pinned_image": "ghcr.io/measurement-plane/gui-api@sha256:ade9c63ba65dceadcc41bc6b20e54396d7d207ea3934ba1d19d6466736f58f83",
+      "aliases": [
+        "v2",
+        "latest",
+        "dev"
+      ],
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "source_revision": "058072ad813f874a77d72d010722aeb45814fe27",
+      "rebuilt_for_v2": true,
+      "framework_revision": "72fc085bb62e9922629b36202bce849fe2ca24df"
+    },
+    {
+      "component": "topology-service",
+      "image": "ghcr.io/measurement-plane/topology-service:v2",
+      "version_tag": "v2.0.0",
+      "digest": "sha256:d33cad9feb1de6d99851b5928ebac1820589166968b7b464f47b2ab61c57f9c5",
+      "pinned_image": "ghcr.io/measurement-plane/topology-service@sha256:d33cad9feb1de6d99851b5928ebac1820589166968b7b464f47b2ab61c57f9c5",
+      "aliases": [
+        "v2",
+        "latest",
+        "dev"
+      ],
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "source_revision": "7d7ce01ff6d5956bf473eef1da4b057058d02342",
+      "rebuilt_for_v2": false
+    },
+    {
+      "component": "coincidences-analyzer",
+      "image": "ghcr.io/measurement-plane/coincidences-analyzer:v2",
+      "version_tag": "v2.0.0",
+      "digest": "sha256:bdeb4469fd93eb838b1c7971fa2da9cc359dc742750da83f7ab0bf372a079584",
+      "pinned_image": "ghcr.io/measurement-plane/coincidences-analyzer@sha256:bdeb4469fd93eb838b1c7971fa2da9cc359dc742750da83f7ab0bf372a079584",
+      "aliases": [
+        "v2",
+        "latest",
+        "dev"
+      ],
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "source_revision": "73b1f32cce34cdf239646761924484c7fc5ce396",
+      "rebuilt_for_v2": true,
+      "framework_revision": "72fc085bb62e9922629b36202bce849fe2ca24df"
+    },
+    {
+      "component": "polarization-analyzer",
+      "image": "ghcr.io/measurement-plane/polarization-analyzer:v2",
+      "version_tag": "v2.0.1",
+      "digest": "sha256:ba7b036e8999f6fe1320cf0c5f00284a590ac3fe4acd14ee75a6274c9247af21",
+      "pinned_image": "ghcr.io/measurement-plane/polarization-analyzer@sha256:ba7b036e8999f6fe1320cf0c5f00284a590ac3fe4acd14ee75a6274c9247af21",
+      "aliases": [
+        "v2",
+        "latest",
+        "dev"
+      ],
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "source_revision": "344c8eb1ad75b4b3a5b6f341b3bd17a2dc8d7560",
+      "rebuilt_for_v2": true,
+      "framework_revision": "72fc085bb62e9922629b36202bce849fe2ca24df"
+    },
+    {
+      "component": "entanglement-distribution",
+      "image": "ghcr.io/measurement-plane/entanglement-distribution:v2",
+      "version_tag": "v2.0.0",
+      "digest": "sha256:9acba64f997ca3a61f9c1f31110e225ba2c8334a89e6f4e6fe8fc9b0762196a3",
+      "pinned_image": "ghcr.io/measurement-plane/entanglement-distribution@sha256:9acba64f997ca3a61f9c1f31110e225ba2c8334a89e6f4e6fe8fc9b0762196a3",
+      "aliases": [
+        "v2",
+        "latest",
+        "dev"
+      ],
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "source_revision": "ee53fc3a14c57ea13712f2c412c6b8b3c7717a1d",
+      "rebuilt_for_v2": true,
+      "framework_revision": "72fc085bb62e9922629b36202bce849fe2ca24df"
+    },
+    {
+      "component": "detection-agent",
+      "image": "ghcr.io/measurement-plane/detection-agent:v2",
+      "version_tag": "v2.0.0",
+      "digest": "sha256:ceec5d9455e33177c02fb1d836eda158660fb3ffb51df8a3a420b883ce97b45a",
+      "pinned_image": "ghcr.io/measurement-plane/detection-agent@sha256:ceec5d9455e33177c02fb1d836eda158660fb3ffb51df8a3a420b883ce97b45a",
+      "aliases": [
+        "v2",
+        "latest",
+        "dev"
+      ],
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "source_revision": "2a138008204a162683d676e91901190cbfbce20f",
+      "rebuilt_for_v2": false
+    },
+    {
+      "component": "polarization-controller",
+      "image": "ghcr.io/measurement-plane/polarization-controller:v2",
+      "version_tag": "v2.0.0",
+      "digest": "sha256:c328cbac7be584166cc1e6051b7e4251fb592e454c712b2bea22f537c8e7abdb",
+      "pinned_image": "ghcr.io/measurement-plane/polarization-controller@sha256:c328cbac7be584166cc1e6051b7e4251fb592e454c712b2bea22f537c8e7abdb",
+      "aliases": [
+        "v2",
+        "latest",
+        "dev"
+      ],
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "source_revision": "e27b4925966ab8e9a7164433f0665ce60fc1a080",
+      "rebuilt_for_v2": false
+    },
+    {
+      "component": "twtt-capability",
+      "image": "ghcr.io/measurement-plane/twtt-capability:v2",
+      "version_tag": "v2.0.0",
+      "digest": "sha256:13e57263031230c75afc8496b544c90113a7658d98e9d7f5e6429cf80823bbb7",
+      "pinned_image": "ghcr.io/measurement-plane/twtt-capability@sha256:13e57263031230c75afc8496b544c90113a7658d98e9d7f5e6429cf80823bbb7",
+      "aliases": [
+        "v2",
+        "latest",
+        "dev"
+      ],
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "source_revision": "2c7e35b0b31fcedb94e2f64cd057eb841360f0d8",
+      "rebuilt_for_v2": false
+    },
+    {
+      "component": "experiment-orchestrator",
+      "image": "ghcr.io/measurement-plane/experiment-orchestrator:v2",
+      "version_tag": "v2.0.0",
+      "digest": "sha256:63489bcd6df8f5bfa6b9b9600df17e476c06c4f3be772c56a7bcd4f6baf9c874",
+      "pinned_image": "ghcr.io/measurement-plane/experiment-orchestrator@sha256:63489bcd6df8f5bfa6b9b9600df17e476c06c4f3be772c56a7bcd4f6baf9c874",
+      "aliases": [
+        "v2",
+        "latest",
+        "dev"
+      ],
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "source_revision": "f585ff0072d06a3a9903f8054e92ab80bfd3690b",
+      "rebuilt_for_v2": false
+    },
+    {
+      "component": "apc-service",
+      "image": "ghcr.io/measurement-plane/apc-service:v2",
+      "version_tag": "v2.0.0",
+      "digest": "sha256:21b7562625f1735ca683861186666f5f0af8a981b7cb0f191c726779f4e34951",
+      "pinned_image": "ghcr.io/measurement-plane/apc-service@sha256:21b7562625f1735ca683861186666f5f0af8a981b7cb0f191c726779f4e34951",
+      "aliases": [
+        "v2",
+        "latest",
+        "dev"
+      ],
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "source_revision": "54144e239366778b4b61adae066c706055624ded",
+      "rebuilt_for_v2": false
+    },
+    {
+      "component": "resource-supervisor",
+      "image": "ghcr.io/measurement-plane/resource-supervisor:v2",
+      "version_tag": "v2.0.0",
+      "digest": "sha256:cdb4ddf96f16db1c21be7f7ac1b4b52c5225ca70e433e65e2a23ba7091c6595b",
+      "pinned_image": "ghcr.io/measurement-plane/resource-supervisor@sha256:cdb4ddf96f16db1c21be7f7ac1b4b52c5225ca70e433e65e2a23ba7091c6595b",
+      "aliases": [
+        "v2",
+        "latest",
+        "dev"
+      ],
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "source_revision": "077940a3f1fba866ecde41ccc57106c383fd27f2",
+      "rebuilt_for_v2": false
+    }
+  ],
+  "previous_stable_v1": {
+    "images": [
+      {
+        "component": "gui",
+        "image": "ghcr.io/measurement-plane/gui:v1",
+        "digest": "sha256:c0aa1d0a362bf3cd12907d51571acc6bf51ca387d5d0163167ae2e519060bea0",
+        "platforms": [
+          "linux/amd64",
+          "linux/arm64"
+        ],
+        "pinned_image": "ghcr.io/measurement-plane/gui@sha256:c0aa1d0a362bf3cd12907d51571acc6bf51ca387d5d0163167ae2e519060bea0"
+      },
+      {
+        "component": "gui-api",
+        "image": "ghcr.io/measurement-plane/gui-api:v1",
+        "digest": "sha256:6beb73619fb8bbe6b5f9ea08dda01c96714241e292e30f6ae94aaa6032069d12",
+        "platforms": [
+          "linux/amd64",
+          "linux/arm64"
+        ],
+        "pinned_image": "ghcr.io/measurement-plane/gui-api@sha256:6beb73619fb8bbe6b5f9ea08dda01c96714241e292e30f6ae94aaa6032069d12"
+      },
+      {
+        "component": "topology-service",
+        "image": "ghcr.io/measurement-plane/topology-service:v1",
+        "digest": "sha256:e0bd5f9a814ebd613e3346e820fa772f2d69116676c8c1def33aa8f909c86991",
+        "platforms": [
+          "linux/amd64",
+          "linux/arm64"
+        ],
+        "pinned_image": "ghcr.io/measurement-plane/topology-service@sha256:e0bd5f9a814ebd613e3346e820fa772f2d69116676c8c1def33aa8f909c86991"
+      },
+      {
+        "component": "coincidences-analyzer",
+        "image": "ghcr.io/measurement-plane/coincidences-analyzer:v1",
+        "digest": "sha256:52ce3992649405a4aa741e143ebdab29c1f1e624acbf5397a65dc80d081f3032",
+        "platforms": [
+          "linux/amd64",
+          "linux/arm64"
+        ],
+        "pinned_image": "ghcr.io/measurement-plane/coincidences-analyzer@sha256:52ce3992649405a4aa741e143ebdab29c1f1e624acbf5397a65dc80d081f3032"
+      },
+      {
+        "component": "polarization-analyzer",
+        "image": "ghcr.io/measurement-plane/polarization-analyzer:v1",
+        "digest": "sha256:2bf31e08184217f2190eb503bf8b152257327f7c82ff2ccad8f7dc5f6af02ec2",
+        "platforms": [
+          "linux/amd64",
+          "linux/arm64"
+        ],
+        "pinned_image": "ghcr.io/measurement-plane/polarization-analyzer@sha256:2bf31e08184217f2190eb503bf8b152257327f7c82ff2ccad8f7dc5f6af02ec2"
+      },
+      {
+        "component": "entanglement-distribution",
+        "image": "ghcr.io/measurement-plane/entanglement-distribution:v1",
+        "digest": "sha256:a59b06cb4b25c2cdcdabec4f2bf37d80ae190dc9cd52df4d183bb2a00ed5ace3",
+        "platforms": [
+          "linux/amd64",
+          "linux/arm64"
+        ],
+        "pinned_image": "ghcr.io/measurement-plane/entanglement-distribution@sha256:a59b06cb4b25c2cdcdabec4f2bf37d80ae190dc9cd52df4d183bb2a00ed5ace3"
+      },
+      {
+        "component": "detection-agent",
+        "image": "ghcr.io/measurement-plane/detection-agent:v1",
+        "digest": "sha256:ceec5d9455e33177c02fb1d836eda158660fb3ffb51df8a3a420b883ce97b45a",
+        "platforms": [
+          "linux/amd64",
+          "linux/arm64"
+        ],
+        "pinned_image": "ghcr.io/measurement-plane/detection-agent@sha256:ceec5d9455e33177c02fb1d836eda158660fb3ffb51df8a3a420b883ce97b45a"
+      },
+      {
+        "component": "polarization-controller",
+        "image": "ghcr.io/measurement-plane/polarization-controller:v1",
+        "digest": "sha256:c328cbac7be584166cc1e6051b7e4251fb592e454c712b2bea22f537c8e7abdb",
+        "platforms": [
+          "linux/amd64",
+          "linux/arm64"
+        ],
+        "pinned_image": "ghcr.io/measurement-plane/polarization-controller@sha256:c328cbac7be584166cc1e6051b7e4251fb592e454c712b2bea22f537c8e7abdb"
+      },
+      {
+        "component": "twtt-capability",
+        "image": "ghcr.io/measurement-plane/twtt-capability:v1",
+        "digest": "sha256:13e57263031230c75afc8496b544c90113a7658d98e9d7f5e6429cf80823bbb7",
+        "platforms": [
+          "linux/amd64",
+          "linux/arm64"
+        ],
+        "pinned_image": "ghcr.io/measurement-plane/twtt-capability@sha256:13e57263031230c75afc8496b544c90113a7658d98e9d7f5e6429cf80823bbb7"
+      },
+      {
+        "component": "experiment-orchestrator",
+        "image": "ghcr.io/measurement-plane/experiment-orchestrator:v1",
+        "digest": "sha256:63489bcd6df8f5bfa6b9b9600df17e476c06c4f3be772c56a7bcd4f6baf9c874",
+        "platforms": [
+          "linux/amd64",
+          "linux/arm64"
+        ],
+        "pinned_image": "ghcr.io/measurement-plane/experiment-orchestrator@sha256:63489bcd6df8f5bfa6b9b9600df17e476c06c4f3be772c56a7bcd4f6baf9c874"
+      },
+      {
+        "component": "apc-service",
+        "image": "ghcr.io/measurement-plane/apc-service:v1",
+        "digest": "sha256:21b7562625f1735ca683861186666f5f0af8a981b7cb0f191c726779f4e34951",
+        "platforms": [
+          "linux/amd64",
+          "linux/arm64"
+        ],
+        "pinned_image": "ghcr.io/measurement-plane/apc-service@sha256:21b7562625f1735ca683861186666f5f0af8a981b7cb0f191c726779f4e34951"
+      }
+    ]
+  },
+  "validation": {
+    "automated_suites": {
+      "measurement_plane": 33,
+      "coincidences": 94,
+      "polarization_analyzer": 11,
+      "polarization_controller": 1,
+      "entanglement_distribution": 10,
+      "twtt": 19,
+      "topology": 63,
+      "gui_api": 32,
+      "gui_javascript": 42,
+      "gui_frontend": 9,
+      "gui_release_routing": 6,
+      "deployment": 29
+    },
+    "virtual_workflows": [
+      "waveplate set/readback on Alice and Bob",
+      "automatic polarization: valid fitted delay around -304.870 us",
+      "manual calibration: two repetitions and peak following",
+      "bounded automatic search: terminal not_found marked invalid",
+      "two fringe points and all 16 tomography projections using recorded timetags",
+      "V2 default deployment and persisted measurement/report recovery"
+    ],
+    "image_access": "Anonymous public pull; linux/amd64 and linux/arm64 for every image",
+    "limits": "Physical hardware and Windows servers were unavailable; virtual controllers do not modulate recorded photon rates."
+  }
+}

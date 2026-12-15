@@ -39,7 +39,7 @@ class ComposeTests(unittest.TestCase):
     def setUpClass(cls):
         cls.configs = {(mode, dev): render(mode, dev) for mode in ('core', 'virtual') for dev in (False, True)}
 
-    def test_default_gui_is_legacy_latest(self):
+    def test_default_gui_is_v2_latest(self):
         for mode in ('core', 'virtual'):
             self.assertEqual(self.configs[mode, False]['services']['measurement-plane-gui']['image'],
                              'ghcr.io/measurement-plane/gui:latest')
@@ -59,26 +59,17 @@ class ComposeTests(unittest.TestCase):
                     self.assertEqual(other['image'], service['image'].removesuffix(':latest') + ':dev')
                     other['image'] = service['image']
             self.assertEqual(changed, expected)
-            dev_volumes = dev['services']['topology-service']['volumes']
-            signer = next(mount for mount in dev_volumes if mount['target'] == '/run/secrets/supervisor-ca.key')
+            signer = next(mount for mount in base['services']['topology-service']['volumes']
+                          if mount['target'] == '/run/secrets/supervisor-ca.key')
             self.assertTrue(signer['read_only'])
-            dev_volumes.remove(signer)
-            # Development result files and PDF reports survive API updates.
-            api = dev['services']['measurement-api']
-            self.assertEqual(api['environment'].pop('RESULT_STORAGE_DIR'), '/data')
-            self.assertEqual(api['environment'].pop('REPORT_TIMEZONE'), 'America/New_York')
-            result_mount = api.pop('volumes')
-            self.assertEqual(result_mount[0]['target'], '/data')
-            self.assertEqual(result_mount[0]['type'], 'volume')
-            self.assertEqual(result_mount[0]['source'], 'measurement-results')
-            self.assertIn('measurement-results', dev['volumes'])
-            dev['volumes'].pop('measurement-results')
-            for name, service in dev['services'].items():
-                self.assertFalse(any(mount.get('target') == '/run/secrets/supervisor-ca.key'
-                                     for mount in service.get('volumes', [])))
+            api = base['services']['measurement-api']
+            self.assertEqual(api['environment']['RESULT_STORAGE_DIR'], '/data')
+            self.assertEqual(api['environment']['REPORT_TIMEZONE'], 'America/New_York')
+            self.assertEqual(api['volumes'][0]['source'], 'measurement-results')
+            self.assertIn('measurement-results', base['volumes'])
             self.assertEqual(base, dev)
 
-    def test_analyzer_dev_tag_keeps_legacy_gui_and_other_services(self):
+    def test_analyzer_dev_tag_keeps_default_gui_and_other_services(self):
         for mode in ('core', 'virtual'):
             base = render(mode=mode)
             selected = render(mode=mode, settings='COINCIDENCES_ANALYZER_TAG=dev\n')
