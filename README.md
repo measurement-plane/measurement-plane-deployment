@@ -301,7 +301,7 @@ To verify anonymous image access and both architectures (requires Internet acces
 VERIFY_IMAGE_PLATFORMS=1 python3 -m unittest discover -s tests -v
 ```
 
-The [release manifest](releases/2026.12.15-v2.json) records image digests and source revisions.
+The [release manifest](releases/2026.12.16-polarization.json) records image digests and source revisions.
 
 ## Unified coincidence analysis
 
@@ -335,7 +335,7 @@ restarting or removing a measurement clears its previous saved run; download it 
 ## Release versions
 
 V2 is `latest` and `v2`. The previous stable Dash stack is preserved as `v1`;
-its exact image digests are recorded alongside V2 in [the release manifest](releases/2026.12.15-v2.json).
+its exact image digests are recorded alongside V2 in [the release manifest](releases/2026.12.16-polarization.json).
 Development continues on the `dev` branch and `:dev` images. Both deployment modes
 persist saved measurements and reports across container updates. `down` keeps these volumes.
 
@@ -343,3 +343,17 @@ Polarization analysis and calibration use Automatic coincidence acquisition by d
 with `sigma_guess_ns=1` and a configurable maximum fiber-length difference. Manual
 settings remain available. Search progress does not count as a completed polarization measurement;
 a missing peak is reported as invalid rather than as a zero rate.
+
+## Polarization controller input
+
+Polarization measurements use `theta_deg` and `phase_deg` (default 0), in degrees.
+For example, R is `{"theta_deg":45,"phase_deg":-90}` and D is
+`{"theta_deg":45,"phase_deg":0}`. The driver converts these into waveplate
+settings using the OZ QWP → HWP convention. Analysis/calibration requests put
+these values beside `polarizer_endpoint` in each `polarizer_1` / `polarizer_2` block.
+
+Update polarization-controller, polarization-analyzer and entanglement-distribution
+images together. Old `action`, motor-angle and projection-name inputs are no longer
+accepted by the controller/analyzer measurement schemas. Saved configurations
+must use theta/phase. OZ Optics serial support is reserved for a later implementation;
+physical Thorlabs controllers use `kinesis`, and virtual deployments use `virtual`.

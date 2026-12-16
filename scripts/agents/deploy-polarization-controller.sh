@@ -11,17 +11,25 @@ BROKER_URL="${BROKER_URL:-nats://localhost:4222}"
 ENDPOINT="${ENDPOINT:-/polarization_controller}"
 HWP_ADDR="${HWP_ADDR:-/dev/ttyUSB0}"
 QWP_ADDR="${QWP_ADDR:-/dev/ttyUSB1}"
-DRIVER_TYPE="${DRIVER_TYPE:-kenesis}"
+DRIVER_TYPE="${DRIVER_TYPE:-kinesis}"
 DOCKER_EXTRA_ARGS="${DOCKER_EXTRA_ARGS:-}"
 
 source "$ROOT_DIR/scripts/lib/resource.sh"
 resource_config "$@"
 
 resource_docker_args
-if [[ "$DRIVER_TYPE" != virtual && "$DRIVER_TYPE" != dummy ]]; then
-  DOCKER_ARGS+=(--device="$HWP_ADDR" --device="$QWP_ADDR" --group-add dialout)
-fi
-for var in BROKER_URL ENDPOINT HWP_ADDR QWP_ADDR DRIVER_TYPE; do
+case "$DRIVER_TYPE" in
+  virtual) ;;
+  kinesis|kenesis) DOCKER_ARGS+=(--device="$HWP_ADDR" --device="$QWP_ADDR" --group-add dialout) ;;
+  *) echo "Supported drivers: kinesis, virtual. OZ Optics serial support is pending." >&2; exit 2 ;;
+esac
+HWP_STAGE="${HWP_STAGE:-stage}"
+QWP_STAGE="${QWP_STAGE:-stage}"
+HWP_ZERO_DEG="${HWP_ZERO_DEG:-0}"
+QWP_ZERO_DEG="${QWP_ZERO_DEG:-0}"
+POLARIZER_VEL="${POLARIZER_VEL:-20}"
+POLARIZER_ACCEL="${POLARIZER_ACCEL:-10}"
+for var in BROKER_URL ENDPOINT HWP_ADDR QWP_ADDR DRIVER_TYPE HWP_STAGE QWP_STAGE HWP_ZERO_DEG QWP_ZERO_DEG POLARIZER_VEL POLARIZER_ACCEL; do
   DOCKER_ARGS+=(-e "$var=${!var}")
 done
 resource_extra_args
