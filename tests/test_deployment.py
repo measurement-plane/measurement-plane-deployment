@@ -352,6 +352,9 @@ if os.getenv('DEPLOY_TEST_FAIL') and os.environ['DEPLOY_TEST_FAIL'] in sys.argv[
         for name, config, expected in (
             ('detection-agent', 'TT_TYPE=swabian\n', ['--privileged']),
             ('polarization-controller', 'DRIVER_TYPE=kenesis\nHWP_ADDR=/dev/hwp\nQWP_ADDR=/dev/qwp\n', ['--device=/dev/hwp', '--device=/dev/qwp']),
+            ('polarization-controller', f'DRIVER_TYPE=ozoptics\nHWP_ADDR=2\nQWP_ADDR=1\nOZ_PORT=/dev/mqa\nOZ_LOCK_DIR={self.folder}/oz locks\n',
+             ['--device=/dev/mqa', 'HWP_ADDR=2', 'OZ_PORT=/dev/mqa', f'{self.folder}/oz locks:{self.folder}/oz locks',
+              f'OZ_LOCK_DIR={self.folder}/oz locks']),
             ('wss-controller', 'DRIVER_TYPE=serial\nWSS_SERIAL_PORT=/dev/wss\n', ['--device=/dev/wss']),
         ):
             with self.subTest(name=name):
@@ -360,6 +363,7 @@ if os.getenv('DEPLOY_TEST_FAIL') and os.environ['DEPLOY_TEST_FAIL'] in sys.argv[
                 self.assertEqual(result.returncode, 0, result.stderr)
                 for arg in expected:
                     self.assertIn(arg, calls[-1]['args'])
+        self.assertTrue((self.folder / 'oz locks').is_dir())
 
     def test_snspd_bias_guard_runs_before_any_docker_command(self):
         result, calls = self.run_script(self.agent_config('snspd-agent', 'SNSPD_DRIVER_TYPE=opus\n'))
